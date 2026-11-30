@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KPI Operaciones — NEUmann</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <style>
+    .app-bg {
+      position: fixed; inset: 0; z-index: -1;
+      background: radial-gradient(circle at 12% 10%, #EEF2FF 0%, #F0FDF4 52%, #FFF7ED 100%);
+    }
+    html.dark .app-bg {
+      background: radial-gradient(circle at 12% 10%, #0F172A 0%, #111827 52%, #090D16 100%);
+    }
+    .glass-sidebar {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    html.dark .glass-sidebar {
+      background: rgba(30, 41, 59, 0.65);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+    }
+    html.dark .glass-card {
+      background: rgba(30, 41, 59, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28);
+    }
+    .kpi-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+    }
+    .kpi-value {
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(1.05rem, 1.38vw, 1.4rem);
+      font-weight: 800;
+    }
+    .glass-input {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      color: #0F172A;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    html.dark .glass-input {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #F8FAFC;
+    }
+    .glass-input:focus {
+      outline: none;
+      border-color: #6366F1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+    .num-cell {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .print-only { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .app-bg { display: none !important; }
+      body { background: #FFFFFF !important; color: #0F172A !important; }
+      .glass-card {
+        background: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+      }
+      .table-scroll { max-height: none !important; overflow: visible !important; }
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-900 dark:text-slate-100 min-h-screen antialiased">
+  <div class="app-bg no-print"></div>
+
+  <!-- Overlay de Carga -->
+  <div id="loadingOverlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-sm no-print">
+    <div class="w-12 h-12 rounded-full border-4 border-indigo-500/25 border-t-indigo-500 animate-spin"></div>
+    <p id="loadingText" class="mt-4 text-sm font-semibold text-slate-200">Cargando datos consolidados...</p>
+  </div>
+
+  <!-- Toast de Notificación -->
+  <div id="copyToast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold shadow-xl no-print">
+    <span id="copyToastMsg">Operación completada</span>
+  </div>
+
+  <div class="flex flex-col lg:flex-row min-h-screen">
+    <!-- Sidebar -->
+    <aside class="no-print glass-sidebar w-full lg:w-72 lg:sticky lg:top-0 lg:h-screen flex flex-col justify-between p-5 gap-6 shrink-0">
+      <div class="space-y-6">
+        <!-- Logo Corporativo -->
+        <div class="flex flex-col items-center justify-center pt-1 pb-3 border-b border-slate-200/70 dark:border-white/10">
+          <div id="logoContainer" class="h-12 flex items-center justify-center">
+            <img id="logoDark" alt="NEUmann" class="h-10 object-contain hidden" />
+            <img id="logoLight" alt="NEUmann" class="h-10 object-contain mix-blend-multiply hidden" />
+            <div id="logoFallback" class="hidden text-2xl font-extrabold tracking-tight">
+              <span style="color:#F97316;">NEU</span><span class="text-slate-700 dark:text-slate-200">mann</span>
+            </div>
+          </div>
+          <span class="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">Operaciones · KPI</span>
+        </div>
+
+        <!-- Apariencia -->
+        <div class="glass-card rounded-xl p-3">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Apariencia</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnThemeDark" onclick="setTheme('dark')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Oscuro</button>
+            <button id="btnThemeLight" onclick="setTheme('light')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Claro</button>
+          </div>
+        </div>
+
+        <!-- Módulos -->
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 mb-2">Módulos</p>
+          <button onclick="cambiarTab('tabResumen', this)" data-tab="tabResumen" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition">
+            Tablero General
+          </button>
+          <button onclick="cambiarTab('tabBrechas', this)" data-tab="tabBrechas" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition">
+            Brechas de Capacitación
+          </button>
+          <button onclick="cambiarTab('tabIndividual', this)" data-tab="tabIndividual" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition">
+            Informe Individual
+          </button>
+          <button onclick="cambiarTab('tabEvaluaciones', this)" data-tab="tabEvaluaciones" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition flex justify-between items-center">
+            <span>Seguimiento Evaluaciones</span>
+            <span id="cntEvalFalt" class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-500 font-bold">0</span>
+          </button>
+          <button onclick="cambiarTab('tabAnomalias', this)" data-tab="tabAnomalias" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition flex justify-between items-center">
+            <span>Monitor de Anomalías</span>
+            <span id="cntAnom" class="px-2 py-0.5 text-xs rounded-full bg-pink-500/20 text-pink-500 font-bold">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Estado de Conexión y Acciones -->
+      <div class="glass-card rounded-xl p-3.5 space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <div class="min-w-0">
+            <p class="text-xs font-bold truncate">900_KPI_OPERACIONES</p>
+            <p id="lblSyncTime" class="text-[11px] text-slate-500 dark:text-slate-400">Conectado</p>
+          </div>
+        </div>
+        <button onclick="sincronizar()" id="btnSync" class="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+          Actualizar Datos (ETL)
+        </button>
+        <button onclick="cerrarPeriodo()" id="btnCerrar" class="w-full py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition disabled:opacity-50">
+          Cerrar Trimestre (Snapshot)
+        </button>
+      </div>
+    </aside>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-8">
+      <!-- Encabezado solo impresión -->
+      <div class="print-only border-b border-slate-300 pb-4 mb-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xl font-extrabold"><span style="color:#F97316;">NEU</span>mann — Plantas y Equipos Térmicos</div>
+            <h2 id="printTitle" class="text-lg font-bold text-slate-800 mt-1">Informe General de KPI Trimestral</h2>
+            <p id="printMeta" class="text-xs text-slate-600 mt-1"></p>
+          </div>
+          <div class="text-right text-xs text-slate-500">
+            <p id="printFecha"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header de Vista -->
+      <div class="no-print flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">KPI de Operaciones</h1>
+            <span id="badgeEstado" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">ABIERTO</span>
+          </div>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Control trimestral de rendimiento, calidad, asistencia y bonos · <span id="lblUsuario">Gerencia</span>
+          </p>
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <button onclick="toggleTheme()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold hover:opacity-90 transition">
+            Modo Claro / Oscuro
+          </button>
+          <button onclick="printReport()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition">
+            Imprimir / PDF
+          </button>
+          <button onclick="exportarCSV()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition">
+            Exportar CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: TABLERO GENERAL -->
+      <section id="tabResumen" class="space-y-6">
+        <!-- Tarjetas KPI -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
+            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #6366F1, #818CF8);"></div>
+            <div class="p-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">KPI Promedio</p>
+              <p id="kpiProm" class="kpi-value mt-2 text-indigo-600 dark:text-indigo-400">-</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Escala 0 a 100 pts</p>
+            </div>
+          </div>
+          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
+            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #10B981, #34D399);"></div>
+            <div class="p-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">HH Prorrateadas</p>
+              <p id="kpiHH" class="kpi-value mt-2 text-emerald-600 dark:text-emerald-400">-</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Horas efectivas de producción</p>
+            </div>
+          </div>
+          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
+            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #0EA5E9, #38BDF8);"></div>
+            <div class="p-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Operarios Evaluados</p>
+              <p id="kpiTotalOp" class="kpi-value mt-2 text-sky-600 dark:text-sky-400">-</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Producción directa activa</p>
+            </div>
+          </div>
+          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
+            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #F59E0B, #FBBF24);"></div>
+            <div class="p-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Con Brechas</p>
+              <p id="kpiConBrechas" class="kpi-value mt-2 text-amber-600 dark:text-amber-400">-</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Requieren refuerzo o seguimiento</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel de Filtros y Simulador -->
+        <div class="no-print glass-card rounded-2xl p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Filtros y Simulador de Pesos</h2>
+            <div class="flex items-center gap-3">
+              <span id="lblFiltroCount" class="text-xs font-medium text-slate-500 dark:text-slate-400">Mostrando 0 de 0 registros</span>
+              <button onclick="limpiarFiltros()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/15 hover:bg-slate-200/50 dark:hover:bg-white/10 transition">
+                Limpiar filtros
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Trimestre</label>
+              <select id="selTrimestre" onchange="renderTodo()" class="glass-input w-full px-3 py-2 rounded-xl text-sm"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Cargo</label>
+              <select id="selCargo" onchange="renderTodo()" class="glass-input w-full px-3 py-2 rounded-xl text-sm">
+                <option value="">Todos los cargos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Tramo Bono</label>
+              <select id="selTramo" onchange="renderTodo()" class="glass-input w-full px-3 py-2 rounded-xl text-sm">
+                <option value="">Todos los tramos</option>
+                <option value="SOBRESALIENTE">SOBRESALIENTE</option>
+                <option value="DESTACADO">DESTACADO</option>
+                <option value="CUMPLE">CUMPLE</option>
+                <option value="BAJO_META">BAJO_META</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Buscar Operario / RUT</label>
+              <input id="txtBuscar" type="text" oninput="renderTodo()" placeholder="Nombre o RUT..." class="glass-input w-full px-3 py-2 rounded-xl text-sm" />
+            </div>
+          </div>
+
+          <!-- Simulador What-If -->
+          <div class="pt-4 border-t border-slate-200/70 dark:border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Productividad (%)</label>
+              <input type="number" id="wProd" min="0" max="100" oninput="renderTodo()" class="glass-input w-full px-3 py-1.5 rounded-xl text-sm num-cell" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Calidad (%)</label>
+              <input type="number" id="wCal" min="0" max="100" oninput="renderTodo()" class="glass-input w-full px-3 py-1.5 rounded-xl text-sm num-cell" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Asistencia (%)</label>
+              <input type="number" id="wAsist" min="0" max="100" oninput="renderTodo()" class="glass-input w-full px-3 py-1.5 rounded-xl text-sm num-cell" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Desempeño (%)</label>
+              <input type="number" id="wDes" min="0" max="100" oninput="renderTodo()" class="glass-input w-full px-3 py-1.5 rounded-xl text-sm num-cell" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Suma Pesos</label>
+              <div id="lblSumaPesos" class="py-1.5 text-sm font-extrabold">100%</div>
+            </div>
+            <div>
+              <button onclick="restaurarPesos()" class="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold hover:bg-slate-200/50 dark:hover:bg-white/10 transition">
+                Restaurar Pesos
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gráficos ECharts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 no-print">
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">Distribución por Tramo de Bono</h3>
+            <div id="chartTramos" class="w-full h-64"></div>
+          </div>
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">Promedio por Pilar del Equipo</h3>
+            <div id="chartPilares" class="w-full h-64"></div>
+          </div>
+        </div>
+
+        <!-- Tabla Ranking -->
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10">
+            <h2 class="text-base font-bold">Ranking Trimestral de Operarios</h2>
+          </div>
+          <div class="table-scroll overflow-x-auto max-h-[540px]">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0 z-10">
+                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  <th class="px-4 py-3">Operario</th>
+                  <th class="px-4 py-3">Cargo</th>
+                  <th class="px-4 py-3 text-right">HH</th>
+                  <th class="px-4 py-3 text-right">Prod.</th>
+                  <th class="px-4 py-3 text-right">Calidad</th>
+                  <th class="px-4 py-3 text-right">Asist.</th>
+                  <th class="px-4 py-3 text-right">Eval.</th>
+                  <th class="px-4 py-3 text-right">KPI Final</th>
+                  <th class="px-4 py-3">Tramo</th>
+                  <th class="px-4 py-3 text-right">% KPI</th>
+                  <th class="px-4 py-3 no-print">Ficha</th>
+                </tr>
+              </thead>
+              <tbody id="tbResumen" class="divide-y divide-slate-200/60 dark:divide-white/5 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BRECHAS DE CAPACITACIÓN -->
+      <section id="tabBrechas" class="hidden space-y-6">
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10">
+            <h2 class="text-base font-bold">Operarios con Brechas Detectadas</h2>
+          </div>
+          <div class="table-scroll overflow-x-auto max-h-[420px]">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0">
+                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  <th class="px-4 py-3">Operario</th>
+                  <th class="px-4 py-3">Estación</th>
+                  <th class="px-4 py-3">Brechas Detectadas</th>
+                  <th class="px-4 py-3 text-right">Prod.</th>
+                  <th class="px-4 py-3 text-right">Fallas Pond.</th>
+                  <th class="px-4 py-3 text-right">Nota Eval.</th>
+                </tr>
+              </thead>
+              <tbody id="tbBrechas" class="divide-y divide-slate-200/60 dark:divide-white/5 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10">
+            <h2 class="text-base font-bold">Detalle de Fallas Atribuidas por Proceso</h2>
+          </div>
+          <div class="table-scroll overflow-x-auto max-h-[420px]">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0">
+                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  <th class="px-4 py-3">Fecha</th>
+                  <th class="px-4 py-3">OT</th>
+                  <th class="px-4 py-3">Etapa</th>
+                  <th class="px-4 py-3">Falla</th>
+                  <th class="px-4 py-3">Proceso</th>
+                  <th class="px-4 py-3">Operario</th>
+                  <th class="px-4 py-3 text-right">HH / Total</th>
+                  <th class="px-4 py-3 text-right">Atribución</th>
+                </tr>
+              </thead>
+              <tbody id="tbCalidad" class="divide-y divide-slate-200/60 dark:divide-white/5 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: INFORME INDIVIDUAL -->
+      <section id="tabIndividual" class="hidden space-y-6">
+        <div class="no-print glass-card rounded-2xl p-5 flex flex-wrap items-center gap-3">
+          <label for="selOperario" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Operario:</label>
+          <select id="selOperario" onchange="cargarFichaIndividual()" class="glass-input px-3 py-2 rounded-xl text-sm min-w-[260px]"></select>
+          <button onclick="printReport()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+            Imprimir / Guardar PDF Individual
+          </button>
+        </div>
+        <div id="fichaContenido" class="glass-card rounded-2xl p-6">
+          <p class="text-sm text-slate-500 dark:text-slate-400">Selecciona un operario para visualizar su informe individual.</p>
+        </div>
+      </section>
+
+      <!-- TAB 4: SEGUIMIENTO EVALUACIONES -->
+      <section id="tabEvaluaciones" class="hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
+            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #6366F1, #818CF8);"></div>
+            <div class="p-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total a Evaluar</p>
+              <p id="evTotal" class="kpi-value mt-2 text-indigo-600 dark:text-indigo-400">-</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Operarios activos en el trimestre</p>
+            </div>
+          </div>
+          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
+            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #10B981, #34D399);"></div>
+            <div class="p-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Realizadas</p>
+              <p id="evRealizadas" class="kpi-value mt-2 text-emerald-600 dark:text-emerald-400">-</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Con evaluación registrada</p>
+            </div>
+          </div>
+          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
+            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #EC4899, #F472B6);"></div>
+            <div class="p-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Faltantes</p>
+              <p id="evFaltantes" class="kpi-value mt-2 text-pink-600 dark:text-pink-400">-</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Pendientes de supervisión</p>
+            </div>
+          </div>
+          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
+            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #0EA5E9, #38BDF8);"></div>
+            <div class="p-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">% Avance</p>
+              <p id="evPctAvance" class="kpi-value mt-2 text-sky-600 dark:text-sky-400">-</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Meta 100% antes del cierre</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 no-print">
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">Cumplimiento Global de Evaluaciones</h3>
+            <div id="chartEvalPie" class="w-full h-64"></div>
+          </div>
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">Avance por Cargo</h3>
+            <div id="chartEvalCargo" class="w-full h-64"></div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-base font-bold">Seguimiento por Operario</h2>
+            <div class="no-print flex flex-wrap items-center gap-2.5">
+              <select id="selFiltroEval" onchange="renderEvaluaciones()" class="glass-input px-3 py-1.5 rounded-xl text-xs font-semibold">
+                <option value="ALL">Todos</option>
+                <option value="FALTANTE" selected>Solo Faltantes</option>
+                <option value="REALIZADA">Solo Realizadas</option>
+              </select>
+              <button onclick="exportarFaltantesCSV()" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition">
+                Exportar Faltantes CSV
+              </button>
+            </div>
+          </div>
+          <div class="table-scroll overflow-x-auto max-h-[500px]">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0 z-10">
+                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  <th class="px-4 py-3">Operario</th>
+                  <th class="px-4 py-3">Cargo</th>
+                  <th class="px-4 py-3">Estación</th>
+                  <th class="px-4 py-3 text-right">HH Trimestre</th>
+                  <th class="px-4 py-3 text-right">Nota</th>
+                  <th class="px-4 py-3">Estado Evaluación</th>
+                </tr>
+              </thead>
+              <tbody id="tbEvaluaciones" class="divide-y divide-slate-200/60 dark:divide-white/5 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: MONITOR DE ANOMALÍAS -->
+      <section id="tabAnomalias" class="hidden space-y-6">
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10">
+            <h2 class="text-base font-bold">Monitor de Anomalías y Completitud de Datos</h2>
+          </div>
+          <div class="table-scroll overflow-x-auto max-h-[560px]">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0">
+                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  <th class="px-4 py-3">Trimestre</th>
+                  <th class="px-4 py-3">Origen</th>
+                  <th class="px-4 py-3">Tipo</th>
+                  <th class="px-4 py-3">ID / OT / RUT</th>
+                  <th class="px-4 py-3">Detalle</th>
+                  <th class="px-4 py-3">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="tbAnomalias" class="divide-y divide-slate-200/60 dark:divide-white/5 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const LOGO_CONFIG = {
+      darkId: '1xwETOY-PRYR6lSbZRGGnEfxaOcLwf5Ko',
+      lightId: '1FyYWJAMzTgb2iy28qcEu8WBgeyQdnaQV',
+    };
+
+    let DATA = null;
+    let ACTIVE_TAB = 'tabResumen';
+    let LAST_CALCULADAS = [];
+    let chartTramosInst = null;
+    let chartPilaresInst = null;
+    let chartEvalPieInst = null;
+    let chartEvalCargoInst = null;
+
+    function initLogos() {
+      function cargarImg(imgEl, driveId, onFail) {
+        const primary = 'https://lh3.googleusercontent.com/d/' + driveId;
+        const fallback = 'https://drive.google.com/thumbnail?id=' + driveId + '&sz=w1000';
+        imgEl.dataset.triedFallback = '0';
+        imgEl.onerror = function () {
+          if (imgEl.dataset.triedFallback === '0') {
+            imgEl.dataset.triedFallback = '1';
+            imgEl.src = fallback;
+          } else {
+            imgEl.classList.add('hidden');
+            onFail();
+          }
+        };
+        imgEl.src = primary;
+      }
+
+      let failedCount = 0;
+      const checkFallback = () => {
+        failedCount++;
+        if (failedCount >= 2) {
+          document.getElementById('logoFallback').classList.remove('hidden');
+        }
+      };
+
+      cargarImg(document.getElementById('logoDark'), LOGO_CONFIG.darkId, checkFallback);
+      cargarImg(document.getElementById('logoLight'), LOGO_CONFIG.lightId, checkFallback);
+      syncLogoVisibility();
+    }
+
+    function syncLogoVisibility() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const d = document.getElementById('logoDark');
+      const l = document.getElementById('logoLight');
+      const fb = document.getElementById('logoFallback');
+      if (!fb.classList.contains('hidden')) return;
+      d.classList.toggle('hidden', !isDark);
+      l.classList.toggle('hidden', isDark);
+    }
+
+    function setTheme(mode) {
+      const isDark = mode === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('btnThemeDark').className =
+        'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
+        (isDark ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300');
+      document.getElementById('btnThemeLight').className =
+        'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
+        (!isDark ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300');
+      syncLogoVisibility();
+      if (DATA) {
+        renderCharts(LAST_CALCULADAS);
+        if (ACTIVE_TAB === 'tabEvaluaciones') renderEvaluaciones();
+      }
+    }
+
+    function toggleTheme() {
+      setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+    }
+
+    function showLoading(msg) {
+      document.getElementById('loadingText').textContent = msg || 'Cargando...';
+      document.getElementById('loadingOverlay').classList.remove('hidden');
+    }
+    function hideLoading() {
+      document.getElementById('loadingOverlay').classList.add('hidden');
+    }
+    function showToast(msg, isErr) {
+      const toast = document.getElementById('copyToast');
+      const msgEl = document.getElementById('copyToastMsg');
+      msgEl.textContent = msg;
+      toast.className = 'fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl text-white text-sm font-semibold shadow-xl no-print ' + (isErr ? 'bg-rose-600' : 'bg-emerald-600');
+      setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function fmtCL(n, dec = 1) {
+      return Number(n || 0).toLocaleString('es-CL', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    window.onload = function () {
+      initLogos();
+      setTheme('dark');
+      showLoading('Cargando datos consolidados...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          DATA = res;
+          hideLoading();
+          inicializarUI();
+        })
+        .withFailureHandler((err) => {
+          hideLoading();
+          showToast(err.message, true);
+        })
+        .obtenerDatosDashboard();
+    };
+
+    function inicializarUI() {
+      document.getElementById('lblUsuario').textContent = DATA.usuario || 'Gerencia';
+      document.getElementById('lblSyncTime').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+
+      const selT = document.getElementById('selTrimestre');
+      selT.innerHTML = '';
+      DATA.trimestres.forEach((t) => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        selT.appendChild(opt);
+      });
+
+      const cargos = Array.from(new Set(DATA.resumen.map((r) => String(r[3] || '')).filter(Boolean))).sort();
+      const selC = document.getElementById('selCargo');
+      selC.innerHTML = '<option value="">Todos los cargos</option>' + cargos.map((c) => `<option value="${c}">${c}</option>`).join('');
+
+      restaurarPesos();
+    }
+
+    function limpiarFiltros() {
+      document.getElementById('selCargo').value = '';
+      document.getElementById('selTramo').value = '';
+      document.getElementById('txtBuscar').value = '';
+      renderTodo();
+    }
+
+    function restaurarPesos() {
+      const p = DATA.config.pesos;
+      document.getElementById('wProd').value = Math.round((p.PRODUCTIVIDAD || 0.35) * 100);
+      document.getElementById('wCal').value = Math.round((p.CALIDAD || 0.30) * 100);
+      document.getElementById('wAsist').value = Math.round((p.ASISTENCIA_PUNTUALIDAD || 0.20) * 100);
+      document.getElementById('wDes').value = Math.round((p.EVALUACION_DESEMPENO || 0.15) * 100);
+      renderTodo();
+    }
+
+    function obtenerPesosActuales() {
+      const wp = Number(document.getElementById('wProd').value || 0);
+      const wc = Number(document.getElementById('wCal').value || 0);
+      const wa = Number(document.getElementById('wAsist').value || 0);
+      const wd = Number(document.getElementById('wDes').value || 0);
+      const sum = wp + wc + wa + wd;
+      const lbl = document.getElementById('lblSumaPesos');
+      lbl.textContent = sum + '%';
+      lbl.className = 'py-1.5 text-sm font-extrabold ' + (sum === 100 ? 'text-emerald-500' : 'text-rose-500');
+      return { PRODUCTIVIDAD: wp / 100, CALIDAD: wc / 100, ASISTENCIA_PUNTUALIDAD: wa / 100, EVALUACION_DESEMPENO: wd / 100, suma: sum };
+    }
+
+    function calcularTramo(kpi) {
+      for (const tr of DATA.config.tramos) {
+        if (kpi >= tr.minPts) return tr;
+      }
+      return { nombre: 'BAJO_META', pctBono: 0 };
+    }
+
+    function tramoBadge(tramo) {
+      const map = {
+        SOBRESALIENTE: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+        DESTACADO: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
+        CUMPLE: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+        BAJO_META: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+      };
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${map[tramo] || map.BAJO_META}">${tramo}</span>`;
+    }
+
+    function renderTodo() {
+      if (!DATA || DATA.trimestres.length === 0) return;
+      const q = document.getElementById('selTrimestre').value;
+      const fCargo = document.getElementById('selCargo').value;
+      const fTramo = document.getElementById('selTramo').value;
+      const fBuscar = document.getElementById('txtBuscar').value.trim().toUpperCase();
+
+      const pesos = obtenerPesosActuales();
+      const filasQ = DATA.resumen.filter((r) => String(r[0]) === q);
+
+      const cerrado = DATA.cierres.some((c) => String(c[1]) === q);
+      const badge = document.getElementById('badgeEstado');
+      badge.textContent = cerrado ? 'CERRADO (Snapshot)' : 'ABIERTO (Simulable)';
+      badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold ' + (cerrado ? 'bg-slate-500/20 text-slate-500 dark:text-slate-300' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400');
+      document.getElementById('btnCerrar').disabled = cerrado;
+
+      const todasCalculadas = filasQ.map((r) => {
+        const sProd = Number(r[7] || 0), sCal = Number(r[9] || 0), sAsist = Number(r[13] || 0), sDes = Number(r[15] || 0);
+        const kpi = Math.round((sProd * pesos.PRODUCTIVIDAD + sCal * pesos.CALIDAD + sAsist * pesos.ASISTENCIA_PUNTUALIDAD + sDes * pesos.EVALUACION_DESEMPENO) * 10) / 10;
+        const tramoObj = calcularTramo(kpi);
+        return { raw: r, kpi, tramo: tramoObj.nombre, pctBono: tramoObj.pctBono };
+      });
+
+      const calculadas = todasCalculadas.filter((c) => {
+        if (fCargo && String(c.raw[3]) !== fCargo) return false;
+        if (fTramo && c.tramo !== fTramo) return false;
+        if (fBuscar && !String(c.raw[2]).toUpperCase().includes(fBuscar) && !String(c.raw[1]).toUpperCase().includes(fBuscar)) return false;
+        return true;
+      }).sort((a, b) => b.kpi - a.kpi);
+
+      LAST_CALCULADAS = calculadas;
+      document.getElementById('lblFiltroCount').textContent = `Mostrando ${calculadas.length} de ${todasCalculadas.length} registros`;
+
+      let sumKpi = 0, sumHh = 0, conBrechasCount = 0;
+      for (const c of calculadas) {
+        sumKpi += c.kpi;
+        sumHh += Number(c.raw[5] || 0);
+        if (String(c.raw[19]) !== 'SIN BRECHAS') conBrechasCount++;
+      }
+
+      document.getElementById('kpiTotalOp').textContent = calculadas.length;
+      document.getElementById('kpiProm').textContent = calculadas.length ? fmtCL(sumKpi / calculadas.length, 1) : '-';
+      document.getElementById('kpiHH').textContent = fmtCL(sumHh, 1);
+      document.getElementById('kpiConBrechas').textContent = conBrechasCount;
+
+      document.getElementById('printMeta').textContent =
+        `Trimestre: ${q} · Ponderación: Prod ${Math.round(pesos.PRODUCTIVIDAD*100)}% / Cal ${Math.round(pesos.CALIDAD*100)}% / Asist ${Math.round(pesos.ASISTENCIA_PUNTUALIDAD*100)}% / Eval ${Math.round(pesos.EVALUACION_DESEMPENO*100)}%`;
+      document.getElementById('printFecha').textContent = 'Emitido: ' + new Date().toLocaleDateString('es-CL');
+
+      document.getElementById('tbResumen').innerHTML = calculadas.map((item) => {
+        const r = item.raw;
+        return `<tr class="hover:bg-indigo-500/5 dark:hover:bg-indigo-500/10 transition">
+          <td class="px-4 py-2.5"><div class="font-semibold">${r[2]}</div><div class="text-xs text-slate-500 dark:text-slate-400">${r[1]}</div></td>
+          <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300">${r[3]}</td>
+          <td class="px-4 py-2.5 num-cell">${fmtCL(r[5], 1)}</td>
+          <td class="px-4 py-2.5 num-cell">${fmtCL(r[7], 1)}</td>
+          <td class="px-4 py-2.5 num-cell">${fmtCL(r[9], 1)}</td>
+          <td class="px-4 py-2.5 num-cell">${fmtCL(r[13], 1)}</td>
+          <td class="px-4 py-2.5 num-cell">${fmtCL(r[15], 1)}</td>
+          <td class="px-4 py-2.5 num-cell font-extrabold">${fmtCL(item.kpi, 1)}</td>
+          <td class="px-4 py-2.5">${tramoBadge(item.tramo)}</td>
+          <td class="px-4 py-2.5 num-cell font-semibold">${Math.round(item.pctBono * 100)}%</td>
+          <td class="px-4 py-2.5 no-print"><button onclick="verFicha('${r[1]}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 text-xs font-semibold hover:bg-indigo-500/25">Ver</button></td>
+        </tr>`;
+      }).join('');
+
+      const selOp = document.getElementById('selOperario');
+      const prevOp = selOp.value;
+      selOp.innerHTML = todasCalculadas.map((c) => `<option value="${c.raw[1]}">${c.raw[2]} (${c.raw[1]})</option>`).join('');
+      if (prevOp && todasCalculadas.some((c) => c.raw[1] === prevOp)) selOp.value = prevOp;
+
+      const conBrechas = calculadas.filter((c) => String(c.raw[19]) !== 'SIN BRECHAS');
+      document.getElementById('tbBrechas').innerHTML = conBrechas.map((c) => {
+        const r = c.raw;
+        return `<tr class="hover:bg-indigo-500/5 dark:hover:bg-indigo-500/10">
+          <td class="px-4 py-2.5 font-semibold">${r[2]}</td>
+          <td class="px-4 py-2.5">${r[4]}</td>
+          <td class="px-4 py-2.5 font-semibold text-amber-600 dark:text-amber-400">${r[19]}</td>
+          <td class="px-4 py-2.5 num-cell">${fmtCL(r[7], 1)}</td>
+          <td class="px-4 py-2.5 num-cell">${fmtCL(r[8], 2)}</td>
+          <td class="px-4 py-2.5 num-cell">${r[14] ? fmtCL(r[14], 2) : 'Sin Eval.'}</td>
+        </tr>`;
+      }).join('');
+
+      const calQ = DATA.calidad.filter((c) => String(c[0]) === q);
+      document.getElementById('tbCalidad').innerHTML = calQ.map((c) => `<tr class="hover:bg-indigo-500/5 dark:hover:bg-indigo-500/10">
+        <td class="px-4 py-2.5">${c[3]}</td>
+        <td class="px-4 py-2.5 font-semibold">${c[2]}</td>
+        <td class="px-4 py-2.5">${c[4]}</td>
+        <td class="px-4 py-2.5">${c[5]} - ${c[6]}</td>
+        <td class="px-4 py-2.5">${c[7]}</td>
+        <td class="px-4 py-2.5">${c[9]}</td>
+        <td class="px-4 py-2.5 num-cell">${fmtCL(c[10], 1)} / ${fmtCL(c[11], 1)}</td>
+        <td class="px-4 py-2.5 num-cell font-semibold">${Math.round(Number(c[12]) * 100)}%</td>
+      </tr>`).join('');
+
+      const rutNombreMap = {};
+      for (const r of DATA.resumen) {
+        if (r[1] && r[2]) rutNombreMap[String(r[1]).trim().toUpperCase()] = String(r[2]);
+      }
+
+      const anomQ = DATA.anomalias.filter((a) => String(a[1]) === q || String(a[1]) === 'GLOBAL');
+      document.getElementById('cntAnom').textContent = anomQ.length;
+      document.getElementById('tbAnomalias').innerHTML = anomQ.map((a) => {
+        const ref = String(a[5] || a[4] || '').trim();
+        const nombreTrab = rutNombreMap[ref.toUpperCase()];
+        const refHtml = nombreTrab
+          ? `<div class="font-semibold">${nombreTrab}</div><div class="text-xs text-slate-500 dark:text-slate-400">${ref}</div>`
+          : `<span class="font-semibold">${ref}</span>`;
+        return `<tr class="hover:bg-indigo-500/5 dark:hover:bg-indigo-500/10">
+          <td class="px-4 py-2.5">${a[1]}</td>
+          <td class="px-4 py-2.5">${a[2]}</td>
+          <td class="px-4 py-2.5 font-semibold">${a[3]}</td>
+          <td class="px-4 py-2.5">${refHtml}</td>
+          <td class="px-4 py-2.5">${a[6]}</td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-pink-500/15 text-pink-500">${a[7]}</span></td>
+        </tr>`;
+      }).join('');
+
+      renderCharts(calculadas);
+      renderEvaluaciones();
+    }
+
+    function renderEvaluaciones() {
+      if (!DATA || DATA.trimestres.length === 0) return;
+      const q = document.getElementById('selTrimestre').value;
+      const filtro = document.getElementById('selFiltroEval').value;
+      const filasQ = DATA.resumen.filter((r) => String(r[0]) === q);
+
+      const realizadas = filasQ.filter((r) => r[14] !== '' && r[14] !== null && r[14] !== undefined);
+      const faltantes = filasQ.filter((r) => r[14] === '' || r[14] === null || r[14] === undefined);
+      const total = filasQ.length;
+      const pct = total > 0 ? (realizadas.length / total) * 100 : 0;
+
+      document.getElementById('evTotal').textContent = total;
+      document.getElementById('evRealizadas').textContent = realizadas.length;
+      document.getElementById('evFaltantes').textContent = faltantes.length;
+      document.getElementById('evPctAvance').textContent = fmtCL(pct, 1) + '%';
+      document.getElementById('cntEvalFalt').textContent = faltantes.length;
+
+      let lista = filasQ;
+      if (filtro === 'FALTANTE') lista = faltantes;
+      else if (filtro === 'REALIZADA') lista = realizadas;
+
+      document.getElementById('tbEvaluaciones').innerHTML = lista.map((r) => {
+        const tiene = r[14] !== '' && r[14] !== null && r[14] !== undefined;
+        const badge = tiene
+          ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">REALIZADA</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pink-500/15 text-pink-500">FALTANTE</span>';
+        return `<tr class="hover:bg-indigo-500/5 dark:hover:bg-indigo-500/10">
+          <td class="px-4 py-2.5"><div class="font-semibold">${r[2]}</div><div class="text-xs text-slate-500 dark:text-slate-400">${r[1]}</div></td>
+          <td class="px-4 py-2.5">${r[3]}</td>
+          <td class="px-4 py-2.5">${r[4]}</td>
+          <td class="px-4 py-2.5 num-cell">${fmtCL(r[5], 1)}</td>
+          <td class="px-4 py-2.5 num-cell font-bold">${tiene ? fmtCL(r[14], 2) : '-'}</td>
+          <td class="px-4 py-2.5">${badge}</td>
+        </tr>`;
+      }).join('');
+
+      if (ACTIVE_TAB === 'tabEvaluaciones') {
+        renderEvalCharts(filasQ, realizadas.length, faltantes.length);
+      }
+    }
+
+    function renderEvalCharts(filasQ, cntReal, cntFalt) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#CBD5E1' : '#334155';
+      const splitColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+
+      const elPie = document.getElementById('chartEvalPie');
+      const elBar = document.getElementById('chartEvalCargo');
+      if (!chartEvalPieInst) {
+        chartEvalPieInst = echarts.init(elPie);
+        new ResizeObserver(() => chartEvalPieInst && chartEvalPieInst.resize()).observe(elPie);
+      }
+      if (!chartEvalCargoInst) {
+        chartEvalCargoInst = echarts.init(elBar);
+        new ResizeObserver(() => chartEvalCargoInst && chartEvalCargoInst.resize()).observe(elBar);
+      }
+
+      chartEvalPieInst.setOption({
+        tooltip: { trigger: 'item' },
+        series: [{
+          type: 'pie', radius: ['48%', '74%'],
+          label: { color: textColor, fontSize: 12 },
+          data: [
+            { value: cntReal, name: 'Realizadas', itemStyle: { color: '#10B981' } },
+            { value: cntFalt, name: 'Faltantes', itemStyle: { color: '#EC4899' } },
+          ]
+        }]
+      });
+
+      const byCargo = {};
+      for (const r of filasQ) {
+        const c = String(r[3] || 'SIN CARGO');
+        if (!byCargo[c]) byCargo[c] = { real: 0, falt: 0 };
+        if (r[14] !== '' && r[14] !== null && r[14] !== undefined) byCargo[c].real++;
+        else byCargo[c].falt++;
+      }
+      const cargos = Object.keys(byCargo).sort();
+
+      chartEvalCargoInst.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        legend: { textStyle: { color: textColor }, top: 0 },
+        grid: { left: 40, right: 20, top: 32, bottom: 30 },
+        xAxis: { type: 'category', data: cargos, axisLabel: { color: textColor, fontSize: 10 } },
+        yAxis: { type: 'value', axisLabel: { color: textColor }, splitLine: { lineStyle: { color: splitColor } } },
+        series: [
+          { name: 'Realizadas', type: 'bar', stack: 'total', data: cargos.map((c) => byCargo[c].real), itemStyle: { color: '#10B981' } },
+          { name: 'Faltantes', type: 'bar', stack: 'total', data: cargos.map((c) => byCargo[c].falt), itemStyle: { color: '#EC4899', borderRadius: [4, 4, 0, 0] } },
+        ]
+      });
+    }
+
+    function exportarFaltantesCSV() {
+      if (!DATA) return;
+      const q = document.getElementById('selTrimestre').value;
+      const faltantes = DATA.resumen.filter((r) => String(r[0]) === q && (r[14] === '' || r[14] === null || r[14] === undefined));
+      if (!faltantes.length) {
+        showToast('No hay evaluaciones faltantes en ' + q);
+        return;
+      }
+      const headers = ['TRIMESTRE', 'RUT', 'OPERARIO', 'CARGO', 'ESTACION', 'HH_TRIMESTRE', 'ESTADO'];
+      const rows = faltantes.map((r) => [r[0], r[1], r[2], r[3], r[4], r[5], 'FALTANTE'].map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(';'));
+      const csv = '\uFEFF' + headers.join(';') + '\n' + rows.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Evaluaciones_Faltantes_${q}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exportado Evaluaciones_Faltantes_${q}.csv`);
+    }
+
+    function renderCharts(calculadas) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#CBD5E1' : '#334155';
+      const splitColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+
+      const elTramos = document.getElementById('chartTramos');
+      const elPilares = document.getElementById('chartPilares');
+      if (!chartTramosInst) {
+        chartTramosInst = echarts.init(elTramos);
+        new ResizeObserver(() => chartTramosInst && chartTramosInst.resize()).observe(elTramos);
+      }
+      if (!chartPilaresInst) {
+        chartPilaresInst = echarts.init(elPilares);
+        new ResizeObserver(() => chartPilaresInst && chartPilaresInst.resize()).observe(elPilares);
+      }
+
+      const counts = { SOBRESALIENTE: 0, DESTACADO: 0, CUMPLE: 0, BAJO_META: 0 };
+      let sP = 0, sC = 0, sA = 0, sD = 0;
+      for (const item of calculadas) {
+        counts[item.tramo] = (counts[item.tramo] || 0) + 1;
+        sP += Number(item.raw[7] || 0);
+        sC += Number(item.raw[9] || 0);
+        sA += Number(item.raw[13] || 0);
+        sD += Number(item.raw[15] || 0);
+      }
+      const n = calculadas.length || 1;
+
+      chartTramosInst.setOption({
+        tooltip: { trigger: 'item' },
+        series: [{
+          type: 'pie', radius: ['45%', '72%'],
+          label: { color: textColor, fontSize: 11 },
+          data: [
+            { value: counts.SOBRESALIENTE, name: 'Sobresaliente', itemStyle: { color: '#10B981' } },
+            { value: counts.DESTACADO, name: 'Destacado', itemStyle: { color: '#0EA5E9' } },
+            { value: counts.CUMPLE, name: 'Cumple', itemStyle: { color: '#F59E0B' } },
+            { value: counts.BAJO_META, name: 'Bajo Meta', itemStyle: { color: '#EC4899' } },
+          ]
+        }]
+      });
+
+      chartPilaresInst.setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: 40, right: 20, top: 20, bottom: 30 },
+        xAxis: { type: 'category', data: ['Productividad', 'Calidad', 'Asistencia', 'Desempeño'], axisLabel: { color: textColor } },
+        yAxis: { type: 'value', max: 100, axisLabel: { color: textColor }, splitLine: { lineStyle: { color: splitColor } } },
+        series: [{
+          type: 'bar', barWidth: '45%',
+          data: [
+            { value: Math.round((sP / n) * 10) / 10, itemStyle: { color: '#6366F1', borderRadius: [6, 6, 0, 0] } },
+            { value: Math.round((sC / n) * 10) / 10, itemStyle: { color: '#10B981', borderRadius: [6, 6, 0, 0] } },
+            { value: Math.round((sA / n) * 10) / 10, itemStyle: { color: '#0EA5E9', borderRadius: [6, 6, 0, 0] } },
+            { value: Math.round((sD / n) * 10) / 10, itemStyle: { color: '#8B5CF6', borderRadius: [6, 6, 0, 0] } },
+          ]
+        }]
+      });
+    }
+
+    function verFicha(rut) {
+      document.getElementById('selOperario').value = rut;
+      const btn = document.querySelector('button[data-tab="tabIndividual"]');
+      cambiarTab('tabIndividual', btn);
+      cargarFichaIndividual();
+    }
+
+    function cargarFichaIndividual() {
+      const q = document.getElementById('selTrimestre').value;
+      const rut = document.getElementById('selOperario').value;
+      const row = DATA.resumen.find((r) => String(r[0]) === q && String(r[1]) === rut);
+      if (!row) return;
+
+      showLoading('Cargando detalle del operario...');
+      google.script.run
+        .withSuccessHandler((det) => {
+          hideLoading();
+          const pesos = obtenerPesosActuales();
+          const kpi = Math.round((Number(row[7])*pesos.PRODUCTIVIDAD + Number(row[9])*pesos.CALIDAD + Number(row[13])*pesos.ASISTENCIA_PUNTUALIDAD + Number(row[15])*pesos.EVALUACION_DESEMPENO) * 10) / 10;
+          const tr = calcularTramo(kpi);
+          document.getElementById('printTitle').textContent = `Informe Individual — ${row[2]}`;
+          document.getElementById('fichaContenido').innerHTML = `
+            <div class="flex flex-wrap justify-between items-start gap-4 pb-4 border-b border-slate-200/70 dark:border-white/10">
+              <div>
+                <h2 class="text-xl font-extrabold">${row[2]}</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">RUT: ${row[1]} · Cargo: ${row[3]} · Estación: ${row[4]} · Trimestre: ${q}</p>
+              </div>
+              <div class="text-right">
+                <div class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">${fmtCL(kpi, 1)} pts</div>
+                <div class="mt-1">${tramoBadge(tr.nombre)} <span class="text-xs font-bold ml-1">(${Math.round(tr.pctBono * 100)}% Bono)</span></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 my-5">
+              <div class="glass-card rounded-xl p-3.5"><p class="text-[11px] uppercase text-slate-500">Productividad</p><p class="kpi-value mt-1">${fmtCL(row[7], 1)}</p><p class="text-xs text-slate-500">${fmtCL(row[5], 1)} HH (${fmtCL(row[6], 1)} repro)</p></div>
+              <div class="glass-card rounded-xl p-3.5"><p class="text-[11px] uppercase text-slate-500">Calidad</p><p class="kpi-value mt-1">${fmtCL(row[9], 1)}</p><p class="text-xs text-slate-500">${fmtCL(row[8], 2)} fallas pond.</p></div>
+              <div class="glass-card rounded-xl p-3.5"><p class="text-[11px] uppercase text-slate-500">Asistencia</p><p class="kpi-value mt-1">${fmtCL(row[13], 1)}</p><p class="text-xs text-slate-500">F:${row[10]} · A:${row[11]} · P:${row[12]}</p></div>
+              <div class="glass-card rounded-xl p-3.5"><p class="text-[11px] uppercase text-slate-500">Desempeño</p><p class="kpi-value mt-1">${fmtCL(row[15], 1)}</p><p class="text-xs text-slate-500">Nota: ${row[14] ? fmtCL(row[14], 2) : 'Pendiente'}</p></div>
+            </div>
+            <p class="text-sm mb-4"><strong>Brechas detectadas:</strong> <span class="text-amber-600 dark:text-amber-400 font-semibold">${row[19]}</span></p>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">Detalle de Órdenes de Trabajo (${det.produccion.length})</h3>
+            <div class="table-scroll overflow-x-auto max-h-72 mb-5">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0">
+                  <tr><th class="px-3 py-2">Fecha</th><th class="px-3 py-2">OT</th><th class="px-3 py-2">Proceso</th><th class="px-3 py-2">Componente</th><th class="px-3 py-2 text-right">Factor</th><th class="px-3 py-2 text-right">HH Prorr.</th><th class="px-3 py-2">Reproceso</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200/60 dark:divide-white/5">
+                  ${det.produccion.map((p) => `<tr><td class="px-3 py-1.5">${p[3]}</td><td class="px-3 py-1.5 font-semibold">${p[4]}</td><td class="px-3 py-1.5">${p[6]}</td><td class="px-3 py-1.5">${p[8]}</td><td class="px-3 py-1.5 num-cell">${fmtCL(p[9], 2)}</td><td class="px-3 py-1.5 num-cell">${fmtCL(p[11], 2)}</td><td class="px-3 py-1.5">${p[12]} ${p[13]}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">Fallas de Calidad Atribuidas (${det.calidad.length})</h3>
+            <div class="table-scroll overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-100/90 dark:bg-slate-900/80">
+                  <tr><th class="px-3 py-2">Fecha</th><th class="px-3 py-2">OT</th><th class="px-3 py-2">Etapa</th><th class="px-3 py-2">Falla</th><th class="px-3 py-2">Proceso</th><th class="px-3 py-2 text-right">Participación</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200/60 dark:divide-white/5">
+                  ${det.calidad.length ? det.calidad.map((c) => `<tr><td class="px-3 py-1.5">${c[3]}</td><td class="px-3 py-1.5 font-semibold">${c[2]}</td><td class="px-3 py-1.5">${c[4]}</td><td class="px-3 py-1.5">${c[5]} - ${c[6]}</td><td class="px-3 py-1.5">${c[7]}</td><td class="px-3 py-1.5 num-cell">${Math.round(Number(c[12]) * 100)}%</td></tr>`).join('') : '<tr><td colspan="6" class="px-3 py-2 text-slate-500">Sin fallas atribuidas en el trimestre.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          `;
+        })
+        .withFailureHandler((err) => {
+          hideLoading();
+          showToast(err.message, true);
+        })
+        .obtenerDetalleOperario(q, rut);
+    }
+
+    function printReport() {
+      const wasDark = document.documentElement.classList.contains('dark');
+      if (wasDark) setTheme('light');
+      setTimeout(() => {
+        window.print();
+        if (wasDark) setTheme('dark');
+      }, 250);
+    }
+
+    function exportarCSV() {
+      if (!LAST_CALCULADAS.length) return;
+      const q = document.getElementById('selTrimestre').value;
+      const headers = ['TRIMESTRE', 'RUT', 'OPERARIO', 'CARGO', 'HH_PRORRATEADAS', 'SCORE_PRODUCTIVIDAD', 'SCORE_CALIDAD', 'SCORE_ASISTENCIA', 'SCORE_DESEMPENO', 'KPI_FINAL', 'TRAMO', 'PCT_BONO', 'BRECHAS'];
+      const rows = LAST_CALCULADAS.map((c) => {
+        const r = c.raw;
+        return [r[0], r[1], r[2], r[3], r[5], r[7], r[9], r[13], r[15], c.kpi, c.tramo, Math.round(c.pctBono * 100) + '%', r[19]]
+          .map((v) => '"' + String(v || '').replace(/"/g, '""') + '"')
+          .join(';');
+      });
+      const csv = '\uFEFF' + headers.join(';') + '\n' + rows.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `KPI_Operaciones_${q}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exportado KPI_Operaciones_${q}.csv`);
+    }
+
+    function sincronizar() {
+      showLoading('Ejecutando ETL sobre los 3 libros fuente...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          hideLoading();
+          DATA = res.dashboard;
+          inicializarUI();
+          showToast(`Sincronización completa: ${res.etl.resumenCount} registros.`);
+        })
+        .withFailureHandler((err) => {
+          hideLoading();
+          showToast(err.message, true);
+        })
+        .sincronizarDesdeWeb();
+    }
+
+    function cerrarPeriodo() {
+      const q = document.getElementById('selTrimestre').value;
+      const pesos = obtenerPesosActuales();
+      if (pesos.suma !== 100) {
+        showToast('La suma de pesos debe ser exactamente 100%.', true);
+        return;
+      }
+      if (!confirm(`¿Confirmas cerrar e inmovilizar el trimestre ${q}? Esta acción guarda el snapshot oficial de bonos.`)) return;
+      showLoading('Cerrando trimestre...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          hideLoading();
+          showToast(`Trimestre ${q} cerrado (${res.registrosCerrados} operarios).`);
+          window.onload();
+        })
+        .withFailureHandler((err) => {
+          hideLoading();
+          showToast(err.message, true);
+        })
+        .cerrarTrimestre(q, pesos, false);
+    }
+
+    function cambiarTab(tabId, btnEl) {
+      ACTIVE_TAB = tabId;
+      ['tabResumen', 'tabBrechas', 'tabIndividual', 'tabEvaluaciones', 'tabAnomalias'].forEach((id) => {
+        document.getElementById(id).classList.toggle('hidden', id !== tabId);
+      });
+      document.querySelectorAll('.nav-btn').forEach((b) => {
+        b.className = 'nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition flex justify-between items-center';
+      });
+      if (btnEl) {
+        btnEl.className = 'nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition flex justify-between items-center';
+      }
+      if (tabId === 'tabResumen' && DATA) renderCharts(LAST_CALCULADAS);
+      if (tabId === 'tabEvaluaciones' && DATA) renderEvaluaciones();
+    }
+  </script>
+</body>
+</html>
