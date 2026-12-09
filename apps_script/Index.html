@@ -3,283 +3,402 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KPI Operaciones — NEUmann</title>
+  <title>KPI Operaciones — Neumann</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+          colors: {
+            neumann: {
+              orange: '#E88700',
+              orangeHover: '#D07700',
+              amber: '#F59E0B',
+              tint: '#FFF6E8',
+              black: '#0D0D0D',
+              graphite: '#1C1F22',
+              elevated: '#24282C',
+              paper: '#F4F5F7',
+              borderLight: '#E2E5E9',
+              borderDark: '#2E3338',
+              ink: '#14171A',
+              muted: '#4B5563',
+              silver: '#D1D5DB',
+              steel: '#3B6E8C',
+              control: '#2E7D5B'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            body: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+          }
         }
       }
     };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
   <style>
-    .app-bg {
-      position: fixed; inset: 0; z-index: -1;
-      background: radial-gradient(circle at 12% 10%, #EEF2FF 0%, #F0FDF4 52%, #FFF7ED 100%);
+    :root {
+      --neumann-orange: #E88700;
+      --neumann-orange-hover: #D07700;
+      --neumann-steel: #3B6E8C;
+      --neumann-control: #2E7D5B;
+
+      /* Modo Claro Editorial */
+      --bg-canvas: #FFFFFF;
+      --bg-surface: #F4F5F7;
+      --bg-elevated: #FFFFFF;
+      --border-subtle: #E2E5E9;
+      --text-primary: #14171A;
+      --text-secondary: #4B5563;
+      --accent-tint: #FFF6E8;
     }
-    html.dark .app-bg {
-      background: radial-gradient(circle at 12% 10%, #0F172A 0%, #111827 52%, #090D16 100%);
+
+    html.dark {
+      /* Modo Oscuro Ejecutivo */
+      --bg-canvas: #0D0D0D;
+      --bg-surface: #1C1F22;
+      --bg-elevated: #24282C;
+      --border-subtle: #2E3338;
+      --text-primary: #FFFFFF;
+      --text-secondary: #D1D5DB;
+      --accent-tint: rgba(232, 135, 0, 0.14);
     }
-    .glass-sidebar {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-right: 1px solid rgba(15, 23, 42, 0.08);
+
+    * {
+      box-sizing: border-box;
     }
-    html.dark .glass-sidebar {
-      background: rgba(30, 41, 59, 0.65);
-      border-right: 1px solid rgba(255, 255, 255, 0.08);
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .glass-card {
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     }
-    html.dark .glass-card {
-      background: rgba(30, 41, 59, 0.58);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28);
+
+    /* Barra lateral institucional */
+    .neumann-sidebar {
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
     }
+
+    /* Superficie estructural sobria */
+    .neumann-panel {
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+    }
+
+    html.dark .neumann-panel {
+      background-color: var(--bg-surface);
+    }
+
+    /* Sub-superficie plana */
+    .neumann-subpanel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+    }
+
+    html.dark .neumann-subpanel {
+      background-color: var(--bg-elevated);
+    }
+
+    /* Tarjetas KPI corporativas */
     .kpi-card {
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-top: 2px solid var(--border-subtle);
+      border-radius: 4px;
+      transition: border-color 0.15s ease;
     }
+
+    html.dark .kpi-card {
+      background-color: var(--bg-surface);
+    }
+
+    .kpi-card.kpi-primary {
+      border-top: 3px solid var(--neumann-orange);
+    }
+
     .kpi-card:hover {
-      transform: translateY(-2px);
+      border-color: rgba(232, 135, 0, 0.55);
     }
+
     .kpi-value {
+      font-family: 'JetBrains Mono', monospace;
       font-variant-numeric: tabular-nums;
-      font-size: clamp(1.05rem, 1.38vw, 1.4rem);
-      font-weight: 800;
+      font-size: clamp(1.1rem, 1.42vw, 1.45rem);
+      font-weight: 700;
+      line-height: 1.2;
     }
-    .glass-input {
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid rgba(15, 23, 42, 0.14);
-      color: #0F172A;
+
+    /* Controles e Inputs corporativos */
+    .neumann-input {
+      background-color: #FFFFFF;
+      border: 1px solid #E2E5E9;
+      border-radius: 4px;
+      color: #14171A;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    html.dark .glass-input {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #F8FAFC;
+
+    html.dark .neumann-input {
+      background-color: #0D0D0D;
+      border: 1px solid #2E3338;
+      color: #FFFFFF;
     }
-    .glass-input:focus {
+
+    html.dark .neumann-input option {
+      background-color: #1C1F22;
+      color: #FFFFFF;
+    }
+
+    .neumann-input:focus {
       outline: none;
-      border-color: #6366F1;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+      border-color: #E88700;
+      box-shadow: 0 0 0 2px rgba(232, 135, 0, 0.22);
     }
+
+    /* Botones institucionales */
+    .btn-primary {
+      background-color: #E88700;
+      color: #FFFFFF;
+      border: 1px solid #E88700;
+      border-radius: 4px;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: #D07700;
+      border-color: #D07700;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    html.dark .btn-secondary {
+      background-color: var(--bg-elevated);
+    }
+
+    .btn-secondary:hover {
+      border-color: #E88700;
+    }
+
     .num-cell {
+      font-family: 'JetBrains Mono', monospace;
       font-variant-numeric: tabular-nums;
       text-align: right;
     }
+
     .print-only { display: none; }
+
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
-      .app-bg { display: none !important; }
-      body { background: #FFFFFF !important; color: #0F172A !important; }
-      .glass-card {
+      body { background: #FFFFFF !important; color: #14171A !important; }
+      .neumann-panel, .kpi-card, .neumann-subpanel {
         background: #FFFFFF !important;
         border: 1px solid #CBD5E1 !important;
-        box-shadow: none !important;
-        backdrop-filter: none !important;
       }
       .table-scroll { max-height: none !important; overflow: visible !important; }
     }
   </style>
 </head>
-<body class="font-sans text-slate-900 dark:text-slate-100 min-h-screen antialiased">
-  <div class="app-bg no-print"></div>
+<body class="min-h-screen antialiased selection:bg-[#E88700]/25">
 
   <!-- Overlay de Carga -->
-  <div id="loadingOverlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-sm no-print">
-    <div class="w-12 h-12 rounded-full border-4 border-indigo-500/25 border-t-indigo-500 animate-spin"></div>
-    <p id="loadingText" class="mt-4 text-sm font-semibold text-slate-200">Cargando datos consolidados...</p>
+  <div id="loadingOverlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0D0D0D]/85 backdrop-blur-sm no-print">
+    <div class="w-10 h-10 rounded-full border-2 border-[#E88700]/25 border-t-[#E88700] animate-spin"></div>
+    <p id="loadingText" class="mt-4 text-xs font-semibold uppercase tracking-wider text-neutral-200">Cargando datos consolidados...</p>
   </div>
 
   <!-- Toast de Notificación -->
-  <div id="copyToast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold shadow-xl no-print">
+  <div id="copyToast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-[4px] bg-[#2E7D5B] text-white text-xs font-semibold border border-white/10 shadow-lg no-print">
     <span id="copyToastMsg">Operación completada</span>
   </div>
 
   <div class="flex flex-col lg:flex-row min-h-screen">
     <!-- Sidebar -->
-    <aside class="no-print glass-sidebar w-full lg:w-72 lg:sticky lg:top-0 lg:h-screen flex flex-col justify-between p-5 gap-6 shrink-0">
+    <aside class="no-print neumann-sidebar w-full lg:w-64 lg:sticky lg:top-0 lg:h-screen flex flex-col justify-between p-5 gap-6 shrink-0 z-20 overflow-y-auto">
       <div class="space-y-6">
-        <!-- Logo Corporativo -->
-        <div class="flex flex-col items-center justify-center pt-1 pb-3 border-b border-slate-200/70 dark:border-white/10">
-          <div id="logoContainer" class="h-12 flex items-center justify-center">
-            <img id="logoDark" alt="NEUmann" class="h-10 object-contain hidden" />
-            <img id="logoLight" alt="NEUmann" class="h-10 object-contain mix-blend-multiply hidden" />
-            <div id="logoFallback" class="hidden text-2xl font-extrabold tracking-tight">
-              <span style="color:#F97316;">NEU</span><span class="text-slate-700 dark:text-slate-200">mann</span>
+        <!-- Logo Oficial Neumann -->
+        <div class="flex flex-col items-start justify-center pt-1 pb-4 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+          <div id="logoContainer" class="h-11 flex items-center w-full">
+            <img id="logoDark" alt="Neumann — Plantas y Equipos Térmicos" class="max-h-11 rounded-[4px] object-contain hidden" />
+            <img id="logoLight" alt="Neumann — Plantas y Equipos Térmicos" class="max-h-10 object-contain mix-blend-multiply hidden" />
+            <div id="logoFallback" class="hidden flex-col">
+              <span class="font-display font-extrabold text-xl tracking-tight text-[#14171A] dark:text-white leading-none">Neumann</span>
+              <span class="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#4B5563] dark:text-[#D1D5DB]">Plantas y Equipos Térmicos</span>
             </div>
-          </div>
-          <span class="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">Operaciones · KPI</span>
-        </div>
-
-        <!-- Apariencia -->
-        <div class="glass-card rounded-xl p-3">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Apariencia</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btnThemeDark" onclick="setTheme('dark')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Oscuro</button>
-            <button id="btnThemeLight" onclick="setTheme('light')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Claro</button>
           </div>
         </div>
 
         <!-- Módulos -->
-        <div class="space-y-1.5">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 mb-2">Módulos</p>
-          <button onclick="cambiarTab('tabResumen', this)" data-tab="tabResumen" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition">
-            Tablero General
+        <div class="space-y-1">
+          <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#4B5563] dark:text-[#D1D5DB] px-2.5 mb-2">Módulos</p>
+          <button onclick="cambiarTab('tabResumen', this)" data-tab="tabResumen" class="nav-btn w-full text-left px-3 py-2.5 rounded-[4px] text-xs font-semibold bg-[#E88700] text-white transition flex justify-between items-center">
+            <span>Tablero General</span>
           </button>
-          <button onclick="cambiarTab('tabBrechas', this)" data-tab="tabBrechas" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition">
-            Brechas de Capacitación
+          <button onclick="cambiarTab('tabBrechas', this)" data-tab="tabBrechas" class="nav-btn w-full text-left px-3 py-2.5 rounded-[4px] text-xs font-semibold text-[#14171A] dark:text-[#D1D5DB] hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition flex justify-between items-center">
+            <span>Brechas de Capacitación</span>
           </button>
-          <button onclick="cambiarTab('tabIndividual', this)" data-tab="tabIndividual" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition">
-            Informe Individual
+          <button onclick="cambiarTab('tabIndividual', this)" data-tab="tabIndividual" class="nav-btn w-full text-left px-3 py-2.5 rounded-[4px] text-xs font-semibold text-[#14171A] dark:text-[#D1D5DB] hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition flex justify-between items-center">
+            <span>Informe Individual</span>
           </button>
-          <button onclick="cambiarTab('tabEvaluaciones', this)" data-tab="tabEvaluaciones" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition flex justify-between items-center">
+          <button onclick="cambiarTab('tabEvaluaciones', this)" data-tab="tabEvaluaciones" class="nav-btn w-full text-left px-3 py-2.5 rounded-[4px] text-xs font-semibold text-[#14171A] dark:text-[#D1D5DB] hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition flex justify-between items-center">
             <span>Seguimiento Evaluaciones</span>
-            <span id="cntEvalFalt" class="px-2 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-500 font-bold">0</span>
+            <span id="cntEvalFalt" class="font-mono px-1.5 py-0.5 text-[10px] rounded-[3px] bg-[#E88700]/20 text-[#E88700] font-bold">0</span>
           </button>
-          <button onclick="cambiarTab('tabAnomalias', this)" data-tab="tabAnomalias" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition flex justify-between items-center">
+          <button onclick="cambiarTab('tabAnomalias', this)" data-tab="tabAnomalias" class="nav-btn w-full text-left px-3 py-2.5 rounded-[4px] text-xs font-semibold text-[#14171A] dark:text-[#D1D5DB] hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition flex justify-between items-center">
             <span>Monitor de Anomalías</span>
-            <span id="cntAnom" class="px-2 py-0.5 text-xs rounded-full bg-pink-500/20 text-pink-500 font-bold">0</span>
+            <span id="cntAnom" class="font-mono px-1.5 py-0.5 text-[10px] rounded-[3px] bg-rose-500/20 text-rose-500 font-bold">0</span>
           </button>
+        </div>
+
+        <!-- Selector Único de Apariencia -->
+        <div class="pt-4 border-t border-[#E2E5E9] dark:border-[#2E3338]">
+          <p class="px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#4B5563] dark:text-[#D1D5DB] mb-2">Apariencia</p>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-[4px] bg-[#FFFFFF] dark:bg-[#0D0D0D] border border-[#E2E5E9] dark:border-[#2E3338]">
+            <button id="btnThemeDark" onclick="setTheme('dark')" class="px-2.5 py-1.5 rounded-[3px] text-xs font-semibold transition">Oscuro</button>
+            <button id="btnThemeLight" onclick="setTheme('light')" class="px-2.5 py-1.5 rounded-[3px] text-xs font-semibold transition">Claro</button>
+          </div>
         </div>
       </div>
 
       <!-- Estado de Conexión y Acciones -->
-      <div class="glass-card rounded-xl p-3.5 space-y-3">
+      <div class="pt-4 border-t border-[#E2E5E9] dark:border-[#2E3338] space-y-3">
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="w-2 h-2 rounded-full bg-[#2E7D5B]"></span>
           <div class="min-w-0">
-            <p class="text-xs font-bold truncate">900_KPI_OPERACIONES</p>
-            <p id="lblSyncTime" class="text-[11px] text-slate-500 dark:text-slate-400">Conectado</p>
+            <p class="text-[11px] font-mono font-bold truncate">900_KPI_OPERACIONES</p>
+            <p id="lblSyncTime" class="text-[10px] font-mono text-[#4B5563] dark:text-[#D1D5DB]">Conectado</p>
           </div>
         </div>
-        <button onclick="sincronizar()" id="btnSync" class="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+        <button onclick="sincronizar()" id="btnSync" class="btn-secondary w-full py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-[#E88700]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
           Actualizar Datos (ETL)
         </button>
-        <button onclick="cerrarPeriodo()" id="btnCerrar" class="w-full py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition disabled:opacity-50">
+        <button onclick="cerrarPeriodo()" id="btnCerrar" class="w-full py-2 px-3 rounded-[4px] bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition disabled:opacity-40">
           Cerrar Trimestre (Snapshot)
         </button>
       </div>
     </aside>
 
     <!-- Contenido Principal -->
-    <main class="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-8">
+    <main class="flex-1 min-w-0 w-full p-5 sm:p-7 lg:p-9 space-y-7">
       <!-- Encabezado solo impresión -->
-      <div class="print-only border-b border-slate-300 pb-4 mb-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-xl font-extrabold"><span style="color:#F97316;">NEU</span>mann — Plantas y Equipos Térmicos</div>
-            <h2 id="printTitle" class="text-lg font-bold text-slate-800 mt-1">Informe General de KPI Trimestral</h2>
-            <p id="printMeta" class="text-xs text-slate-600 mt-1"></p>
+      <div class="print-only border-b-2 border-[#E88700] pb-4 mb-4">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <img id="printLogoImg" alt="Neumann — Plantas y Equipos Térmicos" class="h-10 w-auto object-contain" />
+            <div>
+              <h2 id="printTitle" class="text-lg font-extrabold text-[#14171A]">Informe General de KPI Trimestral</h2>
+              <p id="printMeta" class="text-xs text-[#4B5563] mt-0.5 font-medium"></p>
+            </div>
           </div>
-          <div class="text-right text-xs text-slate-500">
-            <p id="printFecha"></p>
+          <div class="text-right text-xs text-[#4B5563] shrink-0">
+            <p class="font-bold text-[#14171A]">Neumann — Plantas y Equipos Térmicos</p>
+            <p id="printFecha" class="font-mono"></p>
           </div>
         </div>
       </div>
 
       <!-- Header de Vista -->
-      <div class="no-print flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <header class="no-print pb-5 border-b border-[#E2E5E9] dark:border-[#2E3338] flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-          <div class="flex items-center gap-3 flex-wrap">
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">KPI de Operaciones</h1>
-            <span id="badgeEstado" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">ABIERTO</span>
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="inline-block w-4 h-[2px] bg-[#E88700]"></span>
+            <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#E88700]">Operaciones · Control de Desempeño</span>
           </div>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Control trimestral de rendimiento, calidad, asistencia y bonos · <span id="lblUsuario">Gerencia</span>
+          <div class="flex items-center gap-3 flex-wrap">
+            <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight leading-tight">KPI de Operaciones</h1>
+            <span id="badgeEstado" class="px-2.5 py-0.5 rounded-[3px] text-[11px] font-bold uppercase tracking-wider bg-[#2E7D5B]/15 text-[#2E7D5B] border border-[#2E7D5B]/30">ABIERTO</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[#4B5563] dark:text-[#D1D5DB] mt-1">
+            Control trimestral de rendimiento, calidad, asistencia y bonos · <span id="lblUsuario" class="font-semibold">Gerencia</span>
           </p>
         </div>
-        <div class="flex items-center gap-2.5 flex-wrap">
-          <button onclick="toggleTheme()" class="px-3.5 py-2 rounded-xl glass-card text-xs font-semibold hover:opacity-90 transition">
-            Modo Claro / Oscuro
-          </button>
-          <button onclick="printReport()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition">
+        <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+          <button onclick="printReport()" class="btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-[#4B5563] dark:text-[#D1D5DB]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
             Imprimir / PDF
           </button>
-          <button onclick="exportarCSV()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition">
+          <button onclick="exportarCSV()" class="btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
             Exportar CSV
           </button>
         </div>
-      </div>
+      </header>
 
       <!-- TAB 1: TABLERO GENERAL -->
       <section id="tabResumen" class="space-y-6">
-        <!-- Tarjetas KPI -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
-            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #6366F1, #818CF8);"></div>
-            <div class="p-5">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">KPI Promedio</p>
-              <p id="kpiProm" class="kpi-value mt-2 text-indigo-600 dark:text-indigo-400">-</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Escala 0 a 100 pts</p>
-            </div>
+        <!-- Tarjetas KPI Sobrias -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="kpi-card kpi-primary p-5">
+            <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">KPI Promedio</p>
+            <p id="kpiProm" class="kpi-value mt-2 text-[#E88700]">-</p>
+            <p class="text-[11px] text-[#4B5563] dark:text-[#D1D5DB] mt-1">Escala 0 a 100 pts</p>
           </div>
-          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
-            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #10B981, #34D399);"></div>
-            <div class="p-5">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">HH Prorrateadas</p>
-              <p id="kpiHH" class="kpi-value mt-2 text-emerald-600 dark:text-emerald-400">-</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Horas efectivas de producción</p>
-            </div>
+          <div class="kpi-card p-5">
+            <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">HH Prorrateadas</p>
+            <p id="kpiHH" class="kpi-value mt-2 text-[#2E7D5B]">-</p>
+            <p class="text-[11px] text-[#4B5563] dark:text-[#D1D5DB] mt-1">Horas efectivas de producción</p>
           </div>
-          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
-            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #0EA5E9, #38BDF8);"></div>
-            <div class="p-5">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Operarios Evaluados</p>
-              <p id="kpiTotalOp" class="kpi-value mt-2 text-sky-600 dark:text-sky-400">-</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Producción directa activa</p>
-            </div>
+          <div class="kpi-card p-5">
+            <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Operarios Evaluados</p>
+            <p id="kpiTotalOp" class="kpi-value mt-2 text-[#3B6E8C]">-</p>
+            <p class="text-[11px] text-[#4B5563] dark:text-[#D1D5DB] mt-1">Producción directa activa</p>
           </div>
-          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
-            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #F59E0B, #FBBF24);"></div>
-            <div class="p-5">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Con Brechas</p>
-              <p id="kpiConBrechas" class="kpi-value mt-2 text-amber-600 dark:text-amber-400">-</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Requieren refuerzo o seguimiento</p>
-            </div>
+          <div class="kpi-card p-5">
+            <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Con Brechas</p>
+            <p id="kpiConBrechas" class="kpi-value mt-2">-</p>
+            <p class="text-[11px] text-[#4B5563] dark:text-[#D1D5DB] mt-1">Requieren refuerzo o seguimiento</p>
           </div>
         </div>
 
         <!-- Panel de Filtros y Simulador -->
-        <div class="no-print glass-card rounded-2xl p-5 space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Filtros y Simulador de Pesos</h2>
+        <div class="no-print neumann-panel p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+            <h2 class="text-[11px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Filtros y Simulador de Pesos</h2>
             <div class="flex items-center gap-3">
-              <span id="lblFiltroCount" class="text-xs font-medium text-slate-500 dark:text-slate-400">Mostrando 0 de 0 registros</span>
-              <button onclick="limpiarFiltros()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/15 hover:bg-slate-200/50 dark:hover:bg-white/10 transition">
+              <span id="lblFiltroCount" class="text-xs font-mono text-[#4B5563] dark:text-[#D1D5DB]">Mostrando 0 de 0 registros</span>
+              <button onclick="limpiarFiltros()" class="text-xs font-semibold text-[#E88700] hover:text-[#D07700] transition">
                 Limpiar filtros
               </button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Trimestre</label>
-              <select id="selTrimestre" onchange="renderTodo()" class="glass-input w-full px-3 py-2 rounded-xl text-sm"></select>
+              <label class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">Trimestre</label>
+              <select id="selTrimestre" onchange="renderTodo()" class="neumann-input w-full px-3 py-1.5 text-xs font-mono font-semibold"></select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Cargo</label>
-              <select id="selCargo" onchange="renderTodo()" class="glass-input w-full px-3 py-2 rounded-xl text-sm">
+              <label class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">Cargo</label>
+              <select id="selCargo" onchange="renderTodo()" class="neumann-input w-full px-3 py-1.5 text-xs">
                 <option value="">Todos los cargos</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Tramo Bono</label>
-              <select id="selTramo" onchange="renderTodo()" class="glass-input w-full px-3 py-2 rounded-xl text-sm">
+              <label class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">Tramo Bono</label>
+              <select id="selTramo" onchange="renderTodo()" class="neumann-input w-full px-3 py-1.5 text-xs">
                 <option value="">Todos los tramos</option>
                 <option value="SOBRESALIENTE">SOBRESALIENTE</option>
                 <option value="DESTACADO">DESTACADO</option>
@@ -288,35 +407,35 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Buscar Operario / RUT</label>
-              <input id="txtBuscar" type="text" oninput="renderTodo()" placeholder="Nombre o RUT..." class="glass-input w-full px-3 py-2 rounded-xl text-sm" />
+              <label class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">Buscar Operario / RUT</label>
+              <input id="txtBuscar" type="text" oninput="renderTodo()" placeholder="Nombre o RUT..." class="neumann-input w-full px-3 py-1.5 text-xs" />
             </div>
           </div>
 
           <!-- Simulador What-If -->
-          <div class="pt-4 border-t border-slate-200/70 dark:border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
+          <div class="pt-4 border-t border-[#E2E5E9] dark:border-[#2E3338] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Productividad (%)</label>
-              <input type="number" id="wProd" min="0" max="100" oninput="renderTodo()" class="glass-input w-full px-3 py-1.5 rounded-xl text-sm num-cell" />
+              <label class="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">Productividad (%)</label>
+              <input type="number" id="wProd" min="0" max="100" oninput="renderTodo()" class="neumann-input w-full px-3 py-1.5 text-xs num-cell" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Calidad (%)</label>
-              <input type="number" id="wCal" min="0" max="100" oninput="renderTodo()" class="glass-input w-full px-3 py-1.5 rounded-xl text-sm num-cell" />
+              <label class="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">Calidad (%)</label>
+              <input type="number" id="wCal" min="0" max="100" oninput="renderTodo()" class="neumann-input w-full px-3 py-1.5 text-xs num-cell" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Asistencia (%)</label>
-              <input type="number" id="wAsist" min="0" max="100" oninput="renderTodo()" class="glass-input w-full px-3 py-1.5 rounded-xl text-sm num-cell" />
+              <label class="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">Asistencia (%)</label>
+              <input type="number" id="wAsist" min="0" max="100" oninput="renderTodo()" class="neumann-input w-full px-3 py-1.5 text-xs num-cell" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Desempeño (%)</label>
-              <input type="number" id="wDes" min="0" max="100" oninput="renderTodo()" class="glass-input w-full px-3 py-1.5 rounded-xl text-sm num-cell" />
+              <label class="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">Desempeño (%)</label>
+              <input type="number" id="wDes" min="0" max="100" oninput="renderTodo()" class="neumann-input w-full px-3 py-1.5 text-xs num-cell" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Suma Pesos</label>
-              <div id="lblSumaPesos" class="py-1.5 text-sm font-extrabold">100%</div>
+              <label class="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">Suma Pesos</label>
+              <div id="lblSumaPesos" class="py-1.5 font-mono text-sm font-bold">100%</div>
             </div>
             <div>
-              <button onclick="restaurarPesos()" class="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold hover:bg-slate-200/50 dark:hover:bg-white/10 transition">
+              <button onclick="restaurarPesos()" class="btn-secondary w-full py-1.5 px-3 text-xs font-semibold">
                 Restaurar Pesos
               </button>
             </div>
@@ -325,25 +444,25 @@
 
         <!-- Gráficos ECharts -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 no-print">
-          <div class="glass-card rounded-2xl p-5">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">Distribución por Tramo de Bono</h3>
+          <div class="neumann-panel p-5">
+            <h3 class="text-xs font-bold uppercase tracking-wider pb-3 mb-3 border-b border-[#E2E5E9] dark:border-[#2E3338]">Distribución por Tramo de Bono</h3>
             <div id="chartTramos" class="w-full h-64"></div>
           </div>
-          <div class="glass-card rounded-2xl p-5">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">Promedio por Pilar del Equipo</h3>
+          <div class="neumann-panel p-5">
+            <h3 class="text-xs font-bold uppercase tracking-wider pb-3 mb-3 border-b border-[#E2E5E9] dark:border-[#2E3338]">Promedio por Pilar del Equipo</h3>
             <div id="chartPilares" class="w-full h-64"></div>
           </div>
         </div>
 
         <!-- Tabla Ranking -->
-        <div class="glass-card rounded-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10">
-            <h2 class="text-base font-bold">Ranking Trimestral de Operarios</h2>
+        <div class="neumann-panel overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+            <h2 class="text-sm font-bold">Ranking Trimestral de Operarios</h2>
           </div>
           <div class="table-scroll overflow-x-auto max-h-[540px]">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0 z-10">
-                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <thead class="bg-[#F4F5F7] dark:bg-[#0D0D0D] sticky top-0 z-10 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+                <tr class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">
                   <th class="px-4 py-3">Operario</th>
                   <th class="px-4 py-3">Cargo</th>
                   <th class="px-4 py-3 text-right">HH</th>
@@ -357,7 +476,7 @@
                   <th class="px-4 py-3 no-print">Ficha</th>
                 </tr>
               </thead>
-              <tbody id="tbResumen" class="divide-y divide-slate-200/60 dark:divide-white/5 text-sm"></tbody>
+              <tbody id="tbResumen" class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338] text-xs"></tbody>
             </table>
           </div>
         </div>
@@ -365,14 +484,14 @@
 
       <!-- TAB 2: BRECHAS DE CAPACITACIÓN -->
       <section id="tabBrechas" class="hidden space-y-6">
-        <div class="glass-card rounded-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10">
-            <h2 class="text-base font-bold">Operarios con Brechas Detectadas</h2>
+        <div class="neumann-panel overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+            <h2 class="text-sm font-bold">Operarios con Brechas Detectadas</h2>
           </div>
           <div class="table-scroll overflow-x-auto max-h-[420px]">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0">
-                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <thead class="bg-[#F4F5F7] dark:bg-[#0D0D0D] sticky top-0 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+                <tr class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">
                   <th class="px-4 py-3">Operario</th>
                   <th class="px-4 py-3">Estación</th>
                   <th class="px-4 py-3">Brechas Detectadas</th>
@@ -381,19 +500,19 @@
                   <th class="px-4 py-3 text-right">Nota Eval.</th>
                 </tr>
               </thead>
-              <tbody id="tbBrechas" class="divide-y divide-slate-200/60 dark:divide-white/5 text-sm"></tbody>
+              <tbody id="tbBrechas" class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338] text-xs"></tbody>
             </table>
           </div>
         </div>
 
-        <div class="glass-card rounded-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10">
-            <h2 class="text-base font-bold">Detalle de Fallas Atribuidas por Proceso</h2>
+        <div class="neumann-panel overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+            <h2 class="text-sm font-bold">Detalle de Fallas Atribuidas por Proceso</h2>
           </div>
           <div class="table-scroll overflow-x-auto max-h-[420px]">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0">
-                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <thead class="bg-[#F4F5F7] dark:bg-[#0D0D0D] sticky top-0 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+                <tr class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">
                   <th class="px-4 py-3">Fecha</th>
                   <th class="px-4 py-3">OT</th>
                   <th class="px-4 py-3">Etapa</th>
@@ -404,7 +523,7 @@
                   <th class="px-4 py-3 text-right">Atribución</th>
                 </tr>
               </thead>
-              <tbody id="tbCalidad" class="divide-y divide-slate-200/60 dark:divide-white/5 text-sm"></tbody>
+              <tbody id="tbCalidad" class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338] text-xs"></tbody>
             </table>
           </div>
         </div>
@@ -412,84 +531,72 @@
 
       <!-- TAB 3: INFORME INDIVIDUAL -->
       <section id="tabIndividual" class="hidden space-y-6">
-        <div class="no-print glass-card rounded-2xl p-5 flex flex-wrap items-center gap-3">
-          <label for="selOperario" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Operario:</label>
-          <select id="selOperario" onchange="cargarFichaIndividual()" class="glass-input px-3 py-2 rounded-xl text-sm min-w-[260px]"></select>
-          <button onclick="printReport()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+        <div class="no-print neumann-panel p-5 flex flex-wrap items-center gap-3">
+          <label for="selOperario" class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Operario:</label>
+          <select id="selOperario" onchange="cargarFichaIndividual()" class="neumann-input px-3 py-1.5 text-xs font-medium min-w-[260px]"></select>
+          <button onclick="printReport()" class="btn-primary px-4 py-1.5 text-xs font-semibold">
             Imprimir / Guardar PDF Individual
           </button>
         </div>
-        <div id="fichaContenido" class="glass-card rounded-2xl p-6">
-          <p class="text-sm text-slate-500 dark:text-slate-400">Selecciona un operario para visualizar su informe individual.</p>
+        <div id="fichaContenido" class="neumann-panel p-6">
+          <p class="text-xs text-[#4B5563] dark:text-[#D1D5DB]">Selecciona un operario para visualizar su informe individual.</p>
         </div>
       </section>
 
       <!-- TAB 4: SEGUIMIENTO EVALUACIONES -->
       <section id="tabEvaluaciones" class="hidden space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
-            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #6366F1, #818CF8);"></div>
-            <div class="p-5">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total a Evaluar</p>
-              <p id="evTotal" class="kpi-value mt-2 text-indigo-600 dark:text-indigo-400">-</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Operarios activos en el trimestre</p>
-            </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="kpi-card kpi-primary p-5">
+            <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Total a Evaluar</p>
+            <p id="evTotal" class="kpi-value mt-2">-</p>
+            <p class="text-[11px] text-[#4B5563] dark:text-[#D1D5DB] mt-1">Operarios activos en el trimestre</p>
           </div>
-          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
-            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #10B981, #34D399);"></div>
-            <div class="p-5">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Realizadas</p>
-              <p id="evRealizadas" class="kpi-value mt-2 text-emerald-600 dark:text-emerald-400">-</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Con evaluación registrada</p>
-            </div>
+          <div class="kpi-card p-5">
+            <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Realizadas</p>
+            <p id="evRealizadas" class="kpi-value mt-2 text-[#2E7D5B]">-</p>
+            <p class="text-[11px] text-[#4B5563] dark:text-[#D1D5DB] mt-1">Con evaluación registrada</p>
           </div>
-          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
-            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #EC4899, #F472B6);"></div>
-            <div class="p-5">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Faltantes</p>
-              <p id="evFaltantes" class="kpi-value mt-2 text-pink-600 dark:text-pink-400">-</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Pendientes de supervisión</p>
-            </div>
+          <div class="kpi-card p-5">
+            <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Faltantes</p>
+            <p id="evFaltantes" class="kpi-value mt-2 text-[#E88700]">-</p>
+            <p class="text-[11px] text-[#4B5563] dark:text-[#D1D5DB] mt-1">Pendientes de supervisión</p>
           </div>
-          <div class="glass-card kpi-card rounded-2xl overflow-hidden">
-            <div class="h-1 w-full rounded-t-2xl" style="background: linear-gradient(90deg, #0EA5E9, #38BDF8);"></div>
-            <div class="p-5">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">% Avance</p>
-              <p id="evPctAvance" class="kpi-value mt-2 text-sky-600 dark:text-sky-400">-</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Meta 100% antes del cierre</p>
-            </div>
+          <div class="kpi-card kpi-primary p-5">
+            <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">% Avance</p>
+            <p id="evPctAvance" class="kpi-value mt-2 text-[#3B6E8C]">-</p>
+            <p class="text-[11px] text-[#4B5563] dark:text-[#D1D5DB] mt-1">Meta 100% antes del cierre</p>
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 no-print">
-          <div class="glass-card rounded-2xl p-5">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">Cumplimiento Global de Evaluaciones</h3>
+          <div class="neumann-panel p-5">
+            <h3 class="text-xs font-bold uppercase tracking-wider pb-3 mb-3 border-b border-[#E2E5E9] dark:border-[#2E3338]">Cumplimiento Global de Evaluaciones</h3>
             <div id="chartEvalPie" class="w-full h-64"></div>
           </div>
-          <div class="glass-card rounded-2xl p-5">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">Avance por Cargo</h3>
+          <div class="neumann-panel p-5">
+            <h3 class="text-xs font-bold uppercase tracking-wider pb-3 mb-3 border-b border-[#E2E5E9] dark:border-[#2E3338]">Avance por Cargo</h3>
             <div id="chartEvalCargo" class="w-full h-64"></div>
           </div>
         </div>
 
-        <div class="glass-card rounded-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-base font-bold">Seguimiento por Operario</h2>
+        <div class="neumann-panel overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[#E2E5E9] dark:border-[#2E3338] flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-sm font-bold">Seguimiento por Operario</h2>
             <div class="no-print flex flex-wrap items-center gap-2.5">
-              <select id="selFiltroEval" onchange="renderEvaluaciones()" class="glass-input px-3 py-1.5 rounded-xl text-xs font-semibold">
+              <select id="selFiltroEval" onchange="renderEvaluaciones()" class="neumann-input px-3 py-1.5 text-xs font-semibold">
                 <option value="ALL">Todos</option>
                 <option value="FALTANTE" selected>Solo Faltantes</option>
                 <option value="REALIZADA">Solo Realizadas</option>
               </select>
-              <button onclick="exportarFaltantesCSV()" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition">
+              <button onclick="exportarFaltantesCSV()" class="btn-primary px-3.5 py-1.5 text-xs font-semibold">
                 Exportar Faltantes CSV
               </button>
             </div>
           </div>
           <div class="table-scroll overflow-x-auto max-h-[500px]">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0 z-10">
-                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <thead class="bg-[#F4F5F7] dark:bg-[#0D0D0D] sticky top-0 z-10 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+                <tr class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">
                   <th class="px-4 py-3">Operario</th>
                   <th class="px-4 py-3">Cargo</th>
                   <th class="px-4 py-3">Estación</th>
@@ -498,7 +605,7 @@
                   <th class="px-4 py-3">Estado Evaluación</th>
                 </tr>
               </thead>
-              <tbody id="tbEvaluaciones" class="divide-y divide-slate-200/60 dark:divide-white/5 text-sm"></tbody>
+              <tbody id="tbEvaluaciones" class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338] text-xs"></tbody>
             </table>
           </div>
         </div>
@@ -506,14 +613,14 @@
 
       <!-- TAB 5: MONITOR DE ANOMALÍAS -->
       <section id="tabAnomalias" class="hidden space-y-6">
-        <div class="glass-card rounded-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10">
-            <h2 class="text-base font-bold">Monitor de Anomalías y Completitud de Datos</h2>
+        <div class="neumann-panel overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+            <h2 class="text-sm font-bold">Monitor de Anomalías y Completitud de Datos</h2>
           </div>
           <div class="table-scroll overflow-x-auto max-h-[560px]">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0">
-                <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <thead class="bg-[#F4F5F7] dark:bg-[#0D0D0D] sticky top-0 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+                <tr class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">
                   <th class="px-4 py-3">Trimestre</th>
                   <th class="px-4 py-3">Origen</th>
                   <th class="px-4 py-3">Tipo</th>
@@ -522,7 +629,7 @@
                   <th class="px-4 py-3">Estado</th>
                 </tr>
               </thead>
-              <tbody id="tbAnomalias" class="divide-y divide-slate-200/60 dark:divide-white/5 text-sm"></tbody>
+              <tbody id="tbAnomalias" class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338] text-xs"></tbody>
             </table>
           </div>
         </div>
@@ -531,9 +638,12 @@
   </div>
 
   <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE LOGOTIPOS OFICIALES NEUMANN (GOOGLE DRIVE)
+    // =========================================================================
     const LOGO_CONFIG = {
-      darkId: '1xwETOY-PRYR6lSbZRGGnEfxaOcLwf5Ko',
-      lightId: '1FyYWJAMzTgb2iy28qcEu8WBgeyQdnaQV',
+      darkId: '1UC3Ut1YwGjZFsInv3oEVK-f_rHcindZS',  // LogoWebNegro.png (Modo Oscuro)
+      lightId: '1FyYWJAMzTgb2iy28qcEu8WBgeyQdnaQV', // Logo para fondo claro / impresión
     };
 
     let DATA = null;
@@ -546,6 +656,7 @@
 
     function initLogos() {
       function cargarImg(imgEl, driveId, onFail) {
+        if (!imgEl) return;
         const primary = 'https://lh3.googleusercontent.com/d/' + driveId;
         const fallback = 'https://drive.google.com/thumbnail?id=' + driveId + '&sz=w1000';
         imgEl.dataset.triedFallback = '0';
@@ -555,7 +666,7 @@
             imgEl.src = fallback;
           } else {
             imgEl.classList.add('hidden');
-            onFail();
+            if (onFail) onFail();
           }
         };
         imgEl.src = primary;
@@ -565,12 +676,15 @@
       const checkFallback = () => {
         failedCount++;
         if (failedCount >= 2) {
-          document.getElementById('logoFallback').classList.remove('hidden');
+          const fb = document.getElementById('logoFallback');
+          fb.classList.remove('hidden');
+          fb.classList.add('flex');
         }
       };
 
       cargarImg(document.getElementById('logoDark'), LOGO_CONFIG.darkId, checkFallback);
       cargarImg(document.getElementById('logoLight'), LOGO_CONFIG.lightId, checkFallback);
+      cargarImg(document.getElementById('printLogoImg'), LOGO_CONFIG.lightId, null);
       syncLogoVisibility();
     }
 
@@ -588,11 +702,11 @@
       const isDark = mode === 'dark';
       document.documentElement.classList.toggle('dark', isDark);
       document.getElementById('btnThemeDark').className =
-        'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
-        (isDark ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300');
+        'px-2.5 py-1.5 rounded-[3px] text-xs font-semibold transition ' +
+        (isDark ? 'bg-[#E88700] text-white' : 'text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#14171A] dark:hover:text-white');
       document.getElementById('btnThemeLight').className =
-        'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
-        (!isDark ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300');
+        'px-2.5 py-1.5 rounded-[3px] text-xs font-semibold transition ' +
+        (!isDark ? 'bg-[#E88700] text-white' : 'text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#14171A] dark:hover:text-white');
       syncLogoVisibility();
       if (DATA) {
         renderCharts(LAST_CALCULADAS);
@@ -615,7 +729,7 @@
       const toast = document.getElementById('copyToast');
       const msgEl = document.getElementById('copyToastMsg');
       msgEl.textContent = msg;
-      toast.className = 'fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl text-white text-sm font-semibold shadow-xl no-print ' + (isErr ? 'bg-rose-600' : 'bg-emerald-600');
+      toast.className = 'fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-[4px] text-white text-xs font-semibold border border-white/10 shadow-lg no-print ' + (isErr ? 'bg-rose-600' : 'bg-[#2E7D5B]');
       setTimeout(() => toast.classList.add('hidden'), 2800);
     }
 
@@ -642,7 +756,7 @@
 
     function inicializarUI() {
       document.getElementById('lblUsuario').textContent = DATA.usuario || 'Gerencia';
-      document.getElementById('lblSyncTime').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('lblSyncTime').textContent = 'Act.: ' + new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
 
       const selT = document.getElementById('selTrimestre');
       selT.innerHTML = '';
@@ -684,7 +798,7 @@
       const sum = wp + wc + wa + wd;
       const lbl = document.getElementById('lblSumaPesos');
       lbl.textContent = sum + '%';
-      lbl.className = 'py-1.5 text-sm font-extrabold ' + (sum === 100 ? 'text-emerald-500' : 'text-rose-500');
+      lbl.className = 'py-1.5 font-mono text-sm font-bold ' + (sum === 100 ? 'text-[#2E7D5B]' : 'text-rose-500');
       return { PRODUCTIVIDAD: wp / 100, CALIDAD: wc / 100, ASISTENCIA_PUNTUALIDAD: wa / 100, EVALUACION_DESEMPENO: wd / 100, suma: sum };
     }
 
@@ -697,12 +811,12 @@
 
     function tramoBadge(tramo) {
       const map = {
-        SOBRESALIENTE: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-        DESTACADO: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
-        CUMPLE: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-        BAJO_META: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+        SOBRESALIENTE: 'bg-[#2E7D5B]/15 text-[#2E7D5B] border border-[#2E7D5B]/30',
+        DESTACADO: 'bg-[#3B6E8C]/15 text-[#3B6E8C] border border-[#3B6E8C]/30',
+        CUMPLE: 'bg-[#FFF6E8] text-[#E88700] dark:bg-[#E88700]/15 border border-[#E88700]/30',
+        BAJO_META: 'bg-rose-500/15 text-rose-500 border border-rose-500/30',
       };
-      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${map[tramo] || map.BAJO_META}">${tramo}</span>`;
+      return `<span class="px-2 py-0.5 rounded-[3px] text-[10px] font-bold uppercase tracking-wider ${map[tramo] || map.BAJO_META}">${tramo}</span>`;
     }
 
     function renderTodo() {
@@ -718,7 +832,10 @@
       const cerrado = DATA.cierres.some((c) => String(c[1]) === q);
       const badge = document.getElementById('badgeEstado');
       badge.textContent = cerrado ? 'CERRADO (Snapshot)' : 'ABIERTO (Simulable)';
-      badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold ' + (cerrado ? 'bg-slate-500/20 text-slate-500 dark:text-slate-300' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400');
+      badge.className = 'px-2.5 py-0.5 rounded-[3px] text-[11px] font-bold uppercase tracking-wider ' +
+        (cerrado
+          ? 'bg-[#F4F5F7] text-[#4B5563] dark:bg-[#24282C] dark:text-[#D1D5DB] border border-[#E2E5E9] dark:border-[#2E3338]'
+          : 'bg-[#2E7D5B]/15 text-[#2E7D5B] border border-[#2E7D5B]/30');
       document.getElementById('btnCerrar').disabled = cerrado;
 
       const todasCalculadas = filasQ.map((r) => {
@@ -756,18 +873,18 @@
 
       document.getElementById('tbResumen').innerHTML = calculadas.map((item) => {
         const r = item.raw;
-        return `<tr class="hover:bg-indigo-500/5 dark:hover:bg-indigo-500/10 transition">
-          <td class="px-4 py-2.5"><div class="font-semibold">${r[2]}</div><div class="text-xs text-slate-500 dark:text-slate-400">${r[1]}</div></td>
-          <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300">${r[3]}</td>
+        return `<tr class="hover:bg-[#FFF6E8]/60 dark:hover:bg-[#E88700]/10 transition">
+          <td class="px-4 py-2.5"><div class="font-semibold">${r[2]}</div><div class="font-mono text-[11px] text-[#4B5563] dark:text-[#D1D5DB]">${r[1]}</div></td>
+          <td class="px-4 py-2.5 text-[#4B5563] dark:text-[#D1D5DB]">${r[3]}</td>
           <td class="px-4 py-2.5 num-cell">${fmtCL(r[5], 1)}</td>
           <td class="px-4 py-2.5 num-cell">${fmtCL(r[7], 1)}</td>
           <td class="px-4 py-2.5 num-cell">${fmtCL(r[9], 1)}</td>
           <td class="px-4 py-2.5 num-cell">${fmtCL(r[13], 1)}</td>
           <td class="px-4 py-2.5 num-cell">${fmtCL(r[15], 1)}</td>
-          <td class="px-4 py-2.5 num-cell font-extrabold">${fmtCL(item.kpi, 1)}</td>
+          <td class="px-4 py-2.5 num-cell font-bold text-[#E88700]">${fmtCL(item.kpi, 1)}</td>
           <td class="px-4 py-2.5">${tramoBadge(item.tramo)}</td>
           <td class="px-4 py-2.5 num-cell font-semibold">${Math.round(item.pctBono * 100)}%</td>
-          <td class="px-4 py-2.5 no-print"><button onclick="verFicha('${r[1]}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 text-xs font-semibold hover:bg-indigo-500/25">Ver</button></td>
+          <td class="px-4 py-2.5 no-print"><button onclick="verFicha('${r[1]}')" class="btn-secondary px-2.5 py-1 text-xs font-semibold">Ver</button></td>
         </tr>`;
       }).join('');
 
@@ -779,10 +896,10 @@
       const conBrechas = calculadas.filter((c) => String(c.raw[19]) !== 'SIN BRECHAS');
       document.getElementById('tbBrechas').innerHTML = conBrechas.map((c) => {
         const r = c.raw;
-        return `<tr class="hover:bg-indigo-500/5 dark:hover:bg-indigo-500/10">
+        return `<tr class="hover:bg-[#FFF6E8]/60 dark:hover:bg-[#E88700]/10">
           <td class="px-4 py-2.5 font-semibold">${r[2]}</td>
           <td class="px-4 py-2.5">${r[4]}</td>
-          <td class="px-4 py-2.5 font-semibold text-amber-600 dark:text-amber-400">${r[19]}</td>
+          <td class="px-4 py-2.5 font-semibold text-[#E88700]">${r[19]}</td>
           <td class="px-4 py-2.5 num-cell">${fmtCL(r[7], 1)}</td>
           <td class="px-4 py-2.5 num-cell">${fmtCL(r[8], 2)}</td>
           <td class="px-4 py-2.5 num-cell">${r[14] ? fmtCL(r[14], 2) : 'Sin Eval.'}</td>
@@ -790,9 +907,9 @@
       }).join('');
 
       const calQ = DATA.calidad.filter((c) => String(c[0]) === q);
-      document.getElementById('tbCalidad').innerHTML = calQ.map((c) => `<tr class="hover:bg-indigo-500/5 dark:hover:bg-indigo-500/10">
-        <td class="px-4 py-2.5">${c[3]}</td>
-        <td class="px-4 py-2.5 font-semibold">${c[2]}</td>
+      document.getElementById('tbCalidad').innerHTML = calQ.map((c) => `<tr class="hover:bg-[#FFF6E8]/60 dark:hover:bg-[#E88700]/10">
+        <td class="px-4 py-2.5 font-mono text-[11px]">${c[3]}</td>
+        <td class="px-4 py-2.5 font-mono font-semibold text-[#E88700]">${c[2]}</td>
         <td class="px-4 py-2.5">${c[4]}</td>
         <td class="px-4 py-2.5">${c[5]} - ${c[6]}</td>
         <td class="px-4 py-2.5">${c[7]}</td>
@@ -812,15 +929,15 @@
         const ref = String(a[5] || a[4] || '').trim();
         const nombreTrab = rutNombreMap[ref.toUpperCase()];
         const refHtml = nombreTrab
-          ? `<div class="font-semibold">${nombreTrab}</div><div class="text-xs text-slate-500 dark:text-slate-400">${ref}</div>`
-          : `<span class="font-semibold">${ref}</span>`;
-        return `<tr class="hover:bg-indigo-500/5 dark:hover:bg-indigo-500/10">
-          <td class="px-4 py-2.5">${a[1]}</td>
+          ? `<div class="font-semibold">${nombreTrab}</div><div class="font-mono text-[11px] text-[#4B5563] dark:text-[#D1D5DB]">${ref}</div>`
+          : `<span class="font-mono font-semibold">${ref}</span>`;
+        return `<tr class="hover:bg-[#FFF6E8]/60 dark:hover:bg-[#E88700]/10">
+          <td class="px-4 py-2.5 font-mono text-[11px]">${a[1]}</td>
           <td class="px-4 py-2.5">${a[2]}</td>
           <td class="px-4 py-2.5 font-semibold">${a[3]}</td>
           <td class="px-4 py-2.5">${refHtml}</td>
           <td class="px-4 py-2.5">${a[6]}</td>
-          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-pink-500/15 text-pink-500">${a[7]}</span></td>
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-[3px] text-[10px] font-bold uppercase tracking-wider bg-rose-500/15 text-rose-500 border border-rose-500/30">${a[7]}</span></td>
         </tr>`;
       }).join('');
 
@@ -852,10 +969,10 @@
       document.getElementById('tbEvaluaciones').innerHTML = lista.map((r) => {
         const tiene = r[14] !== '' && r[14] !== null && r[14] !== undefined;
         const badge = tiene
-          ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">REALIZADA</span>'
-          : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pink-500/15 text-pink-500">FALTANTE</span>';
-        return `<tr class="hover:bg-indigo-500/5 dark:hover:bg-indigo-500/10">
-          <td class="px-4 py-2.5"><div class="font-semibold">${r[2]}</div><div class="text-xs text-slate-500 dark:text-slate-400">${r[1]}</div></td>
+          ? '<span class="px-2 py-0.5 rounded-[3px] text-[10px] font-bold uppercase tracking-wider bg-[#2E7D5B]/15 text-[#2E7D5B] border border-[#2E7D5B]/30">REALIZADA</span>'
+          : '<span class="px-2 py-0.5 rounded-[3px] text-[10px] font-bold uppercase tracking-wider bg-[#FFF6E8] text-[#E88700] dark:bg-[#E88700]/15 border border-[#E88700]/30">FALTANTE</span>';
+        return `<tr class="hover:bg-[#FFF6E8]/60 dark:hover:bg-[#E88700]/10">
+          <td class="px-4 py-2.5"><div class="font-semibold">${r[2]}</div><div class="font-mono text-[11px] text-[#4B5563] dark:text-[#D1D5DB]">${r[1]}</div></td>
           <td class="px-4 py-2.5">${r[3]}</td>
           <td class="px-4 py-2.5">${r[4]}</td>
           <td class="px-4 py-2.5 num-cell">${fmtCL(r[5], 1)}</td>
@@ -871,8 +988,9 @@
 
     function renderEvalCharts(filasQ, cntReal, cntFalt) {
       const isDark = document.documentElement.classList.contains('dark');
-      const textColor = isDark ? '#CBD5E1' : '#334155';
-      const splitColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+      const textColor = isDark ? '#D1D5DB' : '#4B5563';
+      const splitColor = isDark ? '#2E3338' : '#E2E5E9';
+      const tooltipBg = isDark ? '#1C1F22' : '#FFFFFF';
 
       const elPie = document.getElementById('chartEvalPie');
       const elBar = document.getElementById('chartEvalCargo');
@@ -886,16 +1004,18 @@
       }
 
       chartEvalPieInst.setOption({
-        tooltip: { trigger: 'item' },
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'item', backgroundColor: tooltipBg, borderColor: splitColor, textStyle: { color: textColor } },
         series: [{
           type: 'pie', radius: ['48%', '74%'],
-          label: { color: textColor, fontSize: 12 },
+          itemStyle: { borderColor: isDark ? '#1C1F22' : '#FFFFFF', borderWidth: 2 },
+          label: { color: textColor, fontSize: 11, fontFamily: 'JetBrains Mono' },
           data: [
-            { value: cntReal, name: 'Realizadas', itemStyle: { color: '#10B981' } },
-            { value: cntFalt, name: 'Faltantes', itemStyle: { color: '#EC4899' } },
+            { value: cntReal, name: 'Realizadas', itemStyle: { color: '#2E7D5B' } },
+            { value: cntFalt, name: 'Faltantes', itemStyle: { color: '#E88700' } },
           ]
         }]
-      });
+      }, true);
 
       const byCargo = {};
       for (const r of filasQ) {
@@ -907,16 +1027,17 @@
       const cargos = Object.keys(byCargo).sort();
 
       chartEvalCargoInst.setOption({
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: tooltipBg, borderColor: splitColor, textStyle: { color: textColor } },
         legend: { textStyle: { color: textColor }, top: 0 },
         grid: { left: 40, right: 20, top: 32, bottom: 30 },
         xAxis: { type: 'category', data: cargos, axisLabel: { color: textColor, fontSize: 10 } },
-        yAxis: { type: 'value', axisLabel: { color: textColor }, splitLine: { lineStyle: { color: splitColor } } },
+        yAxis: { type: 'value', axisLabel: { color: textColor, fontFamily: 'JetBrains Mono' }, splitLine: { lineStyle: { color: splitColor } } },
         series: [
-          { name: 'Realizadas', type: 'bar', stack: 'total', data: cargos.map((c) => byCargo[c].real), itemStyle: { color: '#10B981' } },
-          { name: 'Faltantes', type: 'bar', stack: 'total', data: cargos.map((c) => byCargo[c].falt), itemStyle: { color: '#EC4899', borderRadius: [4, 4, 0, 0] } },
+          { name: 'Realizadas', type: 'bar', stack: 'total', data: cargos.map((c) => byCargo[c].real), itemStyle: { color: '#2E7D5B' } },
+          { name: 'Faltantes', type: 'bar', stack: 'total', data: cargos.map((c) => byCargo[c].falt), itemStyle: { color: '#E88700', borderRadius: [2, 2, 0, 0] } },
         ]
-      });
+      }, true);
     }
 
     function exportarFaltantesCSV() {
@@ -942,8 +1063,9 @@
 
     function renderCharts(calculadas) {
       const isDark = document.documentElement.classList.contains('dark');
-      const textColor = isDark ? '#CBD5E1' : '#334155';
-      const splitColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+      const textColor = isDark ? '#D1D5DB' : '#4B5563';
+      const splitColor = isDark ? '#2E3338' : '#E2E5E9';
+      const tooltipBg = isDark ? '#1C1F22' : '#FFFFFF';
 
       const elTramos = document.getElementById('chartTramos');
       const elPilares = document.getElementById('chartPilares');
@@ -968,34 +1090,37 @@
       const n = calculadas.length || 1;
 
       chartTramosInst.setOption({
-        tooltip: { trigger: 'item' },
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'item', backgroundColor: tooltipBg, borderColor: splitColor, textStyle: { color: textColor } },
         series: [{
           type: 'pie', radius: ['45%', '72%'],
-          label: { color: textColor, fontSize: 11 },
+          itemStyle: { borderColor: isDark ? '#1C1F22' : '#FFFFFF', borderWidth: 2 },
+          label: { color: textColor, fontSize: 11, fontFamily: 'JetBrains Mono' },
           data: [
-            { value: counts.SOBRESALIENTE, name: 'Sobresaliente', itemStyle: { color: '#10B981' } },
-            { value: counts.DESTACADO, name: 'Destacado', itemStyle: { color: '#0EA5E9' } },
-            { value: counts.CUMPLE, name: 'Cumple', itemStyle: { color: '#F59E0B' } },
-            { value: counts.BAJO_META, name: 'Bajo Meta', itemStyle: { color: '#EC4899' } },
+            { value: counts.SOBRESALIENTE, name: 'Sobresaliente', itemStyle: { color: '#2E7D5B' } },
+            { value: counts.DESTACADO, name: 'Destacado', itemStyle: { color: '#3B6E8C' } },
+            { value: counts.CUMPLE, name: 'Cumple', itemStyle: { color: '#E88700' } },
+            { value: counts.BAJO_META, name: 'Bajo Meta', itemStyle: { color: '#DC2626' } },
           ]
         }]
-      });
+      }, true);
 
       chartPilaresInst.setOption({
-        tooltip: { trigger: 'axis' },
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'axis', backgroundColor: tooltipBg, borderColor: splitColor, textStyle: { color: textColor } },
         grid: { left: 40, right: 20, top: 20, bottom: 30 },
         xAxis: { type: 'category', data: ['Productividad', 'Calidad', 'Asistencia', 'Desempeño'], axisLabel: { color: textColor } },
-        yAxis: { type: 'value', max: 100, axisLabel: { color: textColor }, splitLine: { lineStyle: { color: splitColor } } },
+        yAxis: { type: 'value', max: 100, axisLabel: { color: textColor, fontFamily: 'JetBrains Mono' }, splitLine: { lineStyle: { color: splitColor } } },
         series: [{
-          type: 'bar', barWidth: '45%',
+          type: 'bar', barWidth: '42%',
           data: [
-            { value: Math.round((sP / n) * 10) / 10, itemStyle: { color: '#6366F1', borderRadius: [6, 6, 0, 0] } },
-            { value: Math.round((sC / n) * 10) / 10, itemStyle: { color: '#10B981', borderRadius: [6, 6, 0, 0] } },
-            { value: Math.round((sA / n) * 10) / 10, itemStyle: { color: '#0EA5E9', borderRadius: [6, 6, 0, 0] } },
-            { value: Math.round((sD / n) * 10) / 10, itemStyle: { color: '#8B5CF6', borderRadius: [6, 6, 0, 0] } },
+            { value: Math.round((sP / n) * 10) / 10, itemStyle: { color: '#E88700', borderRadius: [2, 2, 0, 0] } },
+            { value: Math.round((sC / n) * 10) / 10, itemStyle: { color: '#2E7D5B', borderRadius: [2, 2, 0, 0] } },
+            { value: Math.round((sA / n) * 10) / 10, itemStyle: { color: '#3B6E8C', borderRadius: [2, 2, 0, 0] } },
+            { value: Math.round((sD / n) * 10) / 10, itemStyle: { color: '#64748B', borderRadius: [2, 2, 0, 0] } },
           ]
         }]
-      });
+      }, true);
     }
 
     function verFicha(rut) {
@@ -1020,42 +1145,42 @@
           const tr = calcularTramo(kpi);
           document.getElementById('printTitle').textContent = `Informe Individual — ${row[2]}`;
           document.getElementById('fichaContenido').innerHTML = `
-            <div class="flex flex-wrap justify-between items-start gap-4 pb-4 border-b border-slate-200/70 dark:border-white/10">
+            <div class="flex flex-wrap justify-between items-start gap-4 pb-4 border-b border-[#E2E5E9] dark:border-[#2E3338]">
               <div>
-                <h2 class="text-xl font-extrabold">${row[2]}</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">RUT: ${row[1]} · Cargo: ${row[3]} · Estación: ${row[4]} · Trimestre: ${q}</p>
+                <h2 class="text-lg font-bold">${row[2]}</h2>
+                <p class="font-mono text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-1">RUT: ${row[1]} · Cargo: ${row[3]} · Estación: ${row[4]} · Trimestre: ${q}</p>
               </div>
               <div class="text-right">
-                <div class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">${fmtCL(kpi, 1)} pts</div>
-                <div class="mt-1">${tramoBadge(tr.nombre)} <span class="text-xs font-bold ml-1">(${Math.round(tr.pctBono * 100)}% Bono)</span></div>
+                <div class="font-mono text-2xl font-bold text-[#E88700]">${fmtCL(kpi, 1)} pts</div>
+                <div class="mt-1">${tramoBadge(tr.nombre)} <span class="font-mono text-xs font-bold ml-1">(${Math.round(tr.pctBono * 100)}% Bono)</span></div>
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 my-5">
-              <div class="glass-card rounded-xl p-3.5"><p class="text-[11px] uppercase text-slate-500">Productividad</p><p class="kpi-value mt-1">${fmtCL(row[7], 1)}</p><p class="text-xs text-slate-500">${fmtCL(row[5], 1)} HH (${fmtCL(row[6], 1)} repro)</p></div>
-              <div class="glass-card rounded-xl p-3.5"><p class="text-[11px] uppercase text-slate-500">Calidad</p><p class="kpi-value mt-1">${fmtCL(row[9], 1)}</p><p class="text-xs text-slate-500">${fmtCL(row[8], 2)} fallas pond.</p></div>
-              <div class="glass-card rounded-xl p-3.5"><p class="text-[11px] uppercase text-slate-500">Asistencia</p><p class="kpi-value mt-1">${fmtCL(row[13], 1)}</p><p class="text-xs text-slate-500">F:${row[10]} · A:${row[11]} · P:${row[12]}</p></div>
-              <div class="glass-card rounded-xl p-3.5"><p class="text-[11px] uppercase text-slate-500">Desempeño</p><p class="kpi-value mt-1">${fmtCL(row[15], 1)}</p><p class="text-xs text-slate-500">Nota: ${row[14] ? fmtCL(row[14], 2) : 'Pendiente'}</p></div>
+              <div class="neumann-subpanel p-3.5"><p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Productividad</p><p class="kpi-value mt-1">${fmtCL(row[7], 1)}</p><p class="font-mono text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-0.5">${fmtCL(row[5], 1)} HH (${fmtCL(row[6], 1)} repro)</p></div>
+              <div class="neumann-subpanel p-3.5"><p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Calidad</p><p class="kpi-value mt-1 text-[#2E7D5B]">${fmtCL(row[9], 1)}</p><p class="font-mono text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-0.5">${fmtCL(row[8], 2)} fallas pond.</p></div>
+              <div class="neumann-subpanel p-3.5"><p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Asistencia</p><p class="kpi-value mt-1 text-[#3B6E8C]">${fmtCL(row[13], 1)}</p><p class="font-mono text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-0.5">F:${row[10]} · A:${row[11]} · P:${row[12]}</p></div>
+              <div class="neumann-subpanel p-3.5"><p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Desempeño</p><p class="kpi-value mt-1">${fmtCL(row[15], 1)}</p><p class="font-mono text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-0.5">Nota: ${row[14] ? fmtCL(row[14], 2) : 'Pendiente'}</p></div>
             </div>
-            <p class="text-sm mb-4"><strong>Brechas detectadas:</strong> <span class="text-amber-600 dark:text-amber-400 font-semibold">${row[19]}</span></p>
-            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">Detalle de Órdenes de Trabajo (${det.produccion.length})</h3>
-            <div class="table-scroll overflow-x-auto max-h-72 mb-5">
+            <p class="text-xs mb-4"><strong>Brechas detectadas:</strong> <span class="text-[#E88700] font-semibold">${row[19]}</span></p>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#D1D5DB] mb-2">Detalle de Órdenes de Trabajo (${det.produccion.length})</h3>
+            <div class="table-scroll overflow-x-auto max-h-72 mb-5 rounded-[4px] border border-[#E2E5E9] dark:border-[#2E3338]">
               <table class="w-full text-left border-collapse text-xs">
-                <thead class="bg-slate-100/90 dark:bg-slate-900/80 sticky top-0">
-                  <tr><th class="px-3 py-2">Fecha</th><th class="px-3 py-2">OT</th><th class="px-3 py-2">Proceso</th><th class="px-3 py-2">Componente</th><th class="px-3 py-2 text-right">Factor</th><th class="px-3 py-2 text-right">HH Prorr.</th><th class="px-3 py-2">Reproceso</th></tr>
+                <thead class="bg-[#F4F5F7] dark:bg-[#0D0D0D] sticky top-0 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+                  <tr class="text-[10px] uppercase tracking-wider text-[#4B5563] dark:text-[#D1D5DB]"><th class="px-3 py-2">Fecha</th><th class="px-3 py-2">OT</th><th class="px-3 py-2">Proceso</th><th class="px-3 py-2">Componente</th><th class="px-3 py-2 text-right">Factor</th><th class="px-3 py-2 text-right">HH Prorr.</th><th class="px-3 py-2">Reproceso</th></tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200/60 dark:divide-white/5">
-                  ${det.produccion.map((p) => `<tr><td class="px-3 py-1.5">${p[3]}</td><td class="px-3 py-1.5 font-semibold">${p[4]}</td><td class="px-3 py-1.5">${p[6]}</td><td class="px-3 py-1.5">${p[8]}</td><td class="px-3 py-1.5 num-cell">${fmtCL(p[9], 2)}</td><td class="px-3 py-1.5 num-cell">${fmtCL(p[11], 2)}</td><td class="px-3 py-1.5">${p[12]} ${p[13]}</td></tr>`).join('')}
+                <tbody class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338]">
+                  ${det.produccion.map((p) => `<tr><td class="px-3 py-1.5 font-mono">${p[3]}</td><td class="px-3 py-1.5 font-mono font-semibold text-[#E88700]">${p[4]}</td><td class="px-3 py-1.5">${p[6]}</td><td class="px-3 py-1.5">${p[8]}</td><td class="px-3 py-1.5 num-cell">${fmtCL(p[9], 2)}</td><td class="px-3 py-1.5 num-cell">${fmtCL(p[11], 2)}</td><td class="px-3 py-1.5">${p[12]} ${p[13]}</td></tr>`).join('')}
                 </tbody>
               </table>
             </div>
-            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">Fallas de Calidad Atribuidas (${det.calidad.length})</h3>
-            <div class="table-scroll overflow-x-auto">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#D1D5DB] mb-2">Fallas de Calidad Atribuidas (${det.calidad.length})</h3>
+            <div class="table-scroll overflow-x-auto rounded-[4px] border border-[#E2E5E9] dark:border-[#2E3338]">
               <table class="w-full text-left border-collapse text-xs">
-                <thead class="bg-slate-100/90 dark:bg-slate-900/80">
-                  <tr><th class="px-3 py-2">Fecha</th><th class="px-3 py-2">OT</th><th class="px-3 py-2">Etapa</th><th class="px-3 py-2">Falla</th><th class="px-3 py-2">Proceso</th><th class="px-3 py-2 text-right">Participación</th></tr>
+                <thead class="bg-[#F4F5F7] dark:bg-[#0D0D0D] border-b border-[#E2E5E9] dark:border-[#2E3338]">
+                  <tr class="text-[10px] uppercase tracking-wider text-[#4B5563] dark:text-[#D1D5DB]"><th class="px-3 py-2">Fecha</th><th class="px-3 py-2">OT</th><th class="px-3 py-2">Etapa</th><th class="px-3 py-2">Falla</th><th class="px-3 py-2">Proceso</th><th class="px-3 py-2 text-right">Participación</th></tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200/60 dark:divide-white/5">
-                  ${det.calidad.length ? det.calidad.map((c) => `<tr><td class="px-3 py-1.5">${c[3]}</td><td class="px-3 py-1.5 font-semibold">${c[2]}</td><td class="px-3 py-1.5">${c[4]}</td><td class="px-3 py-1.5">${c[5]} - ${c[6]}</td><td class="px-3 py-1.5">${c[7]}</td><td class="px-3 py-1.5 num-cell">${Math.round(Number(c[12]) * 100)}%</td></tr>`).join('') : '<tr><td colspan="6" class="px-3 py-2 text-slate-500">Sin fallas atribuidas en el trimestre.</td></tr>'}
+                <tbody class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338]">
+                  ${det.calidad.length ? det.calidad.map((c) => `<tr><td class="px-3 py-1.5 font-mono">${c[3]}</td><td class="px-3 py-1.5 font-mono font-semibold text-[#E88700]">${c[2]}</td><td class="px-3 py-1.5">${c[4]}</td><td class="px-3 py-1.5">${c[5]} - ${c[6]}</td><td class="px-3 py-1.5">${c[7]}</td><td class="px-3 py-1.5 num-cell">${Math.round(Number(c[12]) * 100)}%</td></tr>`).join('') : '<tr><td colspan="6" class="px-3 py-2 text-[#4B5563] dark:text-[#D1D5DB]">Sin fallas atribuidas en el trimestre.</td></tr>'}
                 </tbody>
               </table>
             </div>
@@ -1142,10 +1267,10 @@
         document.getElementById(id).classList.toggle('hidden', id !== tabId);
       });
       document.querySelectorAll('.nav-btn').forEach((b) => {
-        b.className = 'nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition flex justify-between items-center';
+        b.className = 'nav-btn w-full text-left px-3 py-2.5 rounded-[4px] text-xs font-semibold text-[#14171A] dark:text-[#D1D5DB] hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition flex justify-between items-center';
       });
       if (btnEl) {
-        btnEl.className = 'nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition flex justify-between items-center';
+        btnEl.className = 'nav-btn w-full text-left px-3 py-2.5 rounded-[4px] text-xs font-semibold bg-[#E88700] text-white transition flex justify-between items-center';
       }
       if (tabId === 'tabResumen' && DATA) renderCharts(LAST_CALCULADAS);
       if (tabId === 'tabEvaluaciones' && DATA) renderEvaluaciones();
