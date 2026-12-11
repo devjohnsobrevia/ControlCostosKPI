@@ -640,22 +640,102 @@ function colIndexToLetter_(colIdx0) {
 }
 
 /**
- * Parsea encabezados de mes ("07-2026", "2026-07" o Date) sin desfase por zona horaria.
+ * Determina si una fórmula corresponde a un subtotal vertical de la misma columna
+ * (ej. =SUM(T17:T21), =SUBTOTAL(9,T17:T21), =T16+T22) que debe protegerse.
+ * Las fórmulas horizontales de proyección (ej. =Q17/2, =I19-Q19-T19, =I19-SUM(K19:T19))
+ * devuelven false para poder reemplazarse con el valor real.
+ */
+function isProtectedSubtotalFormula_(formulaStr, colIdx) {
+  var f = String(formulaStr || '').trim();
+  if (!f || f.charAt(0) !== '=') return false;
+
+  // Quitar literales entre comillas para no confundir texto con referencias A1
+  var stripped = f.replace(/"[^"]*"/g, '');
+  var colLetter = colIndexToLetter_(colIdx).toUpperCase();
+  var refRegex = /\$?([A-Z]{1,3})\$?\d+/gi;
+  var match;
+  var refCount = 0;
+  var allSameCol = true;
+
+  while ((match = refRegex.exec(stripped)) !== null) {
+    refCount++;
+    if (match[1].toUpperCase() !== colLetter) {
+      allSameCol = false;
+      break;
+    }
+  }
+
+  if (refCount === 0 || !allSameCol) {
+    return false;
+  }
+
+  return /(?:SUM|SUMA|SUBTOTAL|\+)/i.test(stripped);
+}
+
+/**
+ * Parsea encabezados de mes ("07-2026", "08-26", "Ago-26", "2026-07" o Date) sin desfase por zona horaria.
  */
 function parseMonthHeaderCell_(dispVal, rawVal, tz) {
   var dispStr = String(dispVal || '').trim();
   if (dispStr) {
     var mMy = dispStr.match(/^(\d{1,2})[-/](\d{4})$/);
     if (mMy) {
-      var mm1 = ('0' + mMy[1]).slice(-2);
-      var yy1 = mMy[2];
-      return { key: yy1 + '-' + mm1, label: mm1 + '-' + yy1 };
+      var mmNum1 = Number(mMy[1]);
+      if (mmNum1 >= 1 && mmNum1 <= 12) {
+        var mm1 = ('0' + mmNum1).slice(-2);
+        var yy1 = mMy[2];
+        return { key: yy1 + '-' + mm1, label: mm1 + '-' + yy1 };
+      }
     }
+
     var mYm = dispStr.match(/^(\d{4})[-/](\d{1,2})$/);
     if (mYm) {
-      var yy2 = mYm[1];
-      var mm2 = ('0' + mYm[2]).slice(-2);
-      return { key: yy2 + '-' + mm2, label: mm2 + '-' + yy2 };
+      var mmNum2 = Number(mYm[2]);
+      if (mmNum2 >= 1 && mmNum2 <= 12) {
+        var yy2 = mYm[1];
+        var mm2 = ('0' + mmNum2).slice(-2);
+        return { key: yy2 + '-' + mm2, label: mm2 + '-' + yy2 };
+      }
+    }
+
+    var mMyShort = dispStr.match(/^(\d{1,2})[-/](\d{2})$/);
+    if (mMyShort) {
+      var mmNum3 = Number(mMyShort[1]);
+      if (mmNum3 >= 1 && mmNum3 <= 12) {
+        var mm3 = ('0' + mmNum3).slice(-2);
+        var yy3 = '20' + mMyShort[2];
+        return { key: yy3 + '-' + mm3, label: mm3 + '-' + yy3 };
+      }
+    }
+
+    var normDisp = normalizeHeader_(dispStr);
+    var monthLookup = {
+      ENE: '01', ENERO: '01', JAN: '01', JANUARY: '01',
+      FEB: '02', FEBRERO: '02', FEBRUARY: '02',
+      MAR: '03', MARZO: '03', MARCH: '03',
+      ABR: '04', ABRIL: '04', APR: '04', APRIL: '04',
+      MAY: '05', MAYO: '05',
+      JUN: '06', JUNIO: '06', JUNE: '06',
+      JUL: '07', JULIO: '07', JULY: '07',
+      AGO: '08', AGOSTO: '08', AUG: '08', AUGUST: '08',
+      SEP: '09', SEPT: '09', SEPTIEMBRE: '09', SET: '09', SETIEMBRE: '09', SEPTEMBER: '09',
+      OCT: '10', OCTUBRE: '10', OCTOBER: '10',
+      NOV: '11', NOVIEMBRE: '11', NOVEMBER: '11',
+      DIC: '12', DICIEMBRE: '12', DEC: '12', DECEMBER: '12'
+    };
+
+    var mNameYear = normDisp.match(/^([A-Z]+)[.\s/-]+(\d{2,4})$/);
+    if (mNameYear && monthLookup[mNameYear[1]]) {
+      var mm4 = monthLookup[mNameYear[1]];
+      var yy4 = mNameYear[2].length === 2 ? ('20' + mNameYear[2]) : mNameYear[2];
+      return { key: yy4 + '-' + mm4, label: mm4 + '-' + yy4 };
+    }
+
+    var mYearName = normDisp.match(/^(\d{4})[.\s/-]+([A-Z]+)$/);
+    if (mYearName && monthLookup[mYearName[2]]) {
+      var yy5 = mYearName[1];
+      var mm5 = monthLookup[mYearName[2]];
+      return { key: yy5 + '-' + mm5, label: mm5 + '-' + yy5 };
     }
   }
 
@@ -675,16 +755,24 @@ function analyzeCostoProyectadoSheet_(sheet, tz) {
   var displayValues = dataRange.getDisplayValues();
   var formulas = dataRange.getFormulas();
 
+  function isModHeader_(cellNorm) {
+    if (!cellNorm) return false;
+    var compact = cellNorm.replace(/\./g, '').trim();
+    return compact === 'MOD';
+  }
+
   var subHeaderRowIdx = -1;
-  var scanLimit = Math.min(values.length, 16);
+  var scanLimit = Math.min(values.length, 25);
   for (var r = 0; r < scanLimit; r++) {
     var rowDisp = displayValues[r];
+    var prevRowDisp = r > 0 ? displayValues[r - 1] : null;
     var hasComponente = false;
     var matOrModCount = 0;
     for (var c = 0; c < rowDisp.length; c++) {
       var cellNorm = normalizeHeader_(rowDisp[c]);
       if (cellNorm === 'COMPONENTE') hasComponente = true;
-      if (cellNorm.indexOf('MAT') === 0 || cellNorm === 'MOD') matOrModCount++;
+      if (prevRowDisp && normalizeHeader_(prevRowDisp[c]) === 'COMPONENTE') hasComponente = true;
+      if (cellNorm.indexOf('MAT') === 0 || isModHeader_(cellNorm)) matOrModCount++;
     }
     if (hasComponente && matOrModCount >= 2) {
       subHeaderRowIdx = r;
@@ -696,28 +784,48 @@ function analyzeCostoProyectadoSheet_(sheet, tz) {
     throw new Error('No se encontró la fila de encabezados ("COMPONENTE" / "Mat. e insumos" / "MOD") en la hoja "' + sheet.getName() + '".');
   }
 
-  var monthRowIdx = subHeaderRowIdx - 1;
-  var superHeaderRowIdx = Math.max(0, subHeaderRowIdx - 2);
   var totalCols = displayValues[subHeaderRowIdx].length;
-  var monthRowDisp = displayValues[monthRowIdx];
-  var monthRowRaw = values[monthRowIdx];
-  var superRowDisp = displayValues[superHeaderRowIdx];
   var subRowDisp = displayValues[subHeaderRowIdx];
 
-  var monthStarts = [];
-  var stopCol = totalCols;
-  for (var col = 4; col < totalCols; col++) {
-    var superNorm = normalizeHeader_(superRowDisp[col]);
-    var mDispNorm = normalizeHeader_(monthRowDisp[col]);
-    if (superNorm.indexOf('COSTO REAL') !== -1 || mDispNorm === 'TOTAL') {
-      stopCol = col;
-      break;
+  function scanMonthsInRow_(candidateMonthRowIdx, candidateSuperRowIdx) {
+    var mRowDisp = displayValues[candidateMonthRowIdx];
+    var mRowRaw = values[candidateMonthRowIdx];
+    var sRowDisp = candidateSuperRowIdx >= 0 ? displayValues[candidateSuperRowIdx] : [];
+    var found = [];
+    var stop = totalCols;
+
+    for (var col = 0; col < totalCols; col++) {
+      var superNorm = normalizeHeader_(sRowDisp[col]);
+      var mDispNorm = normalizeHeader_(mRowDisp[col]);
+      if (found.length > 0 && (superNorm.indexOf('COSTO REAL') !== -1 || mDispNorm.indexOf('COSTO REAL') !== -1 || mDispNorm === 'TOTAL')) {
+        stop = col;
+        break;
+      }
+      var parsedYm = parseMonthHeaderCell_(mRowDisp[col], mRowRaw[col], tz);
+      if (parsedYm) {
+        found.push({ col: col, ym: parsedYm });
+      }
     }
-    var parsedYm = parseMonthHeaderCell_(monthRowDisp[col], monthRowRaw[col], tz);
-    if (parsedYm) {
-      monthStarts.push({ col: col, ym: parsedYm });
+    return { monthStarts: found, stopCol: stop };
+  }
+
+  var monthRowIdx = subHeaderRowIdx - 1;
+  var superHeaderRowIdx = Math.max(0, subHeaderRowIdx - 2);
+  var monthScan = scanMonthsInRow_(monthRowIdx, subHeaderRowIdx >= 2 ? superHeaderRowIdx : -1);
+
+  if (monthScan.monthStarts.length === 0 && subHeaderRowIdx >= 2) {
+    var altMonthRowIdx = subHeaderRowIdx - 2;
+    var altSuperRowIdx = subHeaderRowIdx >= 3 ? subHeaderRowIdx - 3 : -1;
+    var altScan = scanMonthsInRow_(altMonthRowIdx, altSuperRowIdx);
+    if (altScan.monthStarts.length > 0) {
+      monthRowIdx = altMonthRowIdx;
+      superHeaderRowIdx = Math.max(0, altSuperRowIdx);
+      monthScan = altScan;
     }
   }
+
+  var monthStarts = monthScan.monthStarts;
+  var stopCol = monthScan.stopCol;
 
   var monthsByKey = {};
   var orderedMonthKeys = [];
@@ -736,7 +844,7 @@ function analyzeCostoProyectadoSheet_(sheet, tz) {
         matCol = bc;
       } else if (subNorm.indexOf('INFO') !== -1) {
         infoCol = bc;
-      } else if (modCol === -1 && subNorm === 'MOD') {
+      } else if (modCol === -1 && isModHeader_(subNorm)) {
         modCol = bc;
       }
     }
@@ -758,8 +866,16 @@ function analyzeCostoProyectadoSheet_(sheet, tz) {
   // Detectar celda HH MOD del Proyecto -> Real
   var hhRealCell = null;
   for (var hr = 1; hr < subHeaderRowIdx; hr++) {
-    var labelA = normalizeHeader_(displayValues[hr][0] || values[hr][0]);
-    if (labelA.indexOf('HH MOD DEL PROYECTO') !== -1) {
+    var foundHhLabel = false;
+    var maxLabelScanCol = Math.min(3, displayValues[hr].length - 1);
+    for (var lc = 0; lc <= maxLabelScanCol; lc++) {
+      var labelCandidate = normalizeHeader_(displayValues[hr][lc] || values[hr][lc]);
+      if (labelCandidate.indexOf('HH MOD DEL PROYECTO') !== -1) {
+        foundHhLabel = true;
+        break;
+      }
+    }
+    if (foundHhLabel) {
       var headerAbove = displayValues[hr - 1];
       for (var hc = 0; hc < headerAbove.length; hc++) {
         if (normalizeHeader_(headerAbove[hc]) === 'REAL') {
@@ -777,6 +893,61 @@ function analyzeCostoProyectadoSheet_(sheet, tz) {
     }
   }
 
+  // Detectar dinámicamente columnas de sección, código WBS y nombre de componente
+  var firstMonthStartCol = monthStarts.length > 0 ? monthStarts[0].col : totalCols;
+  var leftBoundary = -1;
+  for (var lbCol = 0; lbCol < Math.min(totalCols, 8); lbCol++) {
+    var lbSubNorm = normalizeHeader_(subRowDisp[lbCol]);
+    var lbIsMetric = lbSubNorm.indexOf('MAT') === 0 || isModHeader_(lbSubNorm) || lbSubNorm.indexOf('PRESUP') === 0;
+    if (lbCol === firstMonthStartCol || lbIsMetric) {
+      leftBoundary = lbCol;
+      break;
+    }
+  }
+  if (leftBoundary < 1) {
+    leftBoundary = Math.min(4, totalCols);
+  }
+  if (leftBoundary > 8) {
+    leftBoundary = 8;
+  }
+
+  var sectionCol = 0;
+  var foundSectionCol = false;
+  for (var sc = 0; sc < leftBoundary && !foundSectionCol; sc++) {
+    for (var sr = subHeaderRowIdx + 1; sr < values.length; sr++) {
+      var sValNorm = normalizeHeader_(displayValues[sr][sc] || values[sr][sc]);
+      if (
+        sValNorm.indexOf('SECADORES') !== -1 ||
+        sValNorm.indexOf('PLANTA TERMICA') !== -1 ||
+        sValNorm.indexOf('PERSONAL') !== -1 ||
+        sValNorm.indexOf('GASTOS GENERALES') !== -1 ||
+        sValNorm === 'TOTAL'
+      ) {
+        sectionCol = sc;
+        foundSectionCol = true;
+        break;
+      }
+    }
+  }
+
+  var codeCol = Math.min(sectionCol + 1, leftBoundary - 1);
+  var bestWbsCount = -1;
+  var wbsRegex = /^\d{1,4}(?:[-.]\d+)?$/;
+  for (var cc = 0; cc < leftBoundary; cc++) {
+    var wbsCount = 0;
+    for (var cr = subHeaderRowIdx + 1; cr < values.length; cr++) {
+      var candCode = cleanKey_(displayValues[cr][cc] || values[cr][cc]);
+      if (candCode && wbsRegex.test(candCode)) {
+        wbsCount++;
+      }
+    }
+    if (wbsCount > bestWbsCount || (wbsCount === bestWbsCount && cc === sectionCol + 1)) {
+      bestWbsCount = wbsCount;
+      codeCol = cc;
+    }
+  }
+  var nameCol = (codeCol + 1 < leftBoundary) ? (codeCol + 1) : codeCol;
+
   // Escanear filas hoja escribibles hasta "TOTAL"
   var currentSection = 'SECADORES';
   var hasSecadoresSection = false;
@@ -785,34 +956,36 @@ function analyzeCostoProyectadoSheet_(sheet, tz) {
   for (var rr = subHeaderRowIdx + 1; rr < values.length; rr++) {
     var rowDisp = displayValues[rr];
     var rowVal = values[rr];
-    var colANorm = normalizeHeader_(rowDisp[0] || rowVal[0]);
+    var sectionCellNorm = normalizeHeader_(rowDisp[sectionCol] || rowVal[sectionCol]);
+    var nameCellNorm = normalizeHeader_(rowDisp[nameCol] || rowVal[nameCol]);
+    var codeCellNorm = normalizeHeader_(rowDisp[codeCol] || rowVal[codeCol]);
 
-    if (colANorm === 'TOTAL') {
+    if (sectionCellNorm === 'TOTAL' || (sectionCellNorm === '' && (nameCellNorm === 'TOTAL' || codeCellNorm === 'TOTAL'))) {
       break;
     }
 
-    if (colANorm.indexOf('SECADORES') !== -1) {
+    if (sectionCellNorm.indexOf('SECADORES') !== -1) {
       currentSection = 'SECADORES';
       hasSecadoresSection = true;
       continue;
     }
-    if (colANorm.indexOf('PLANTA TERMICA') !== -1) {
+    if (sectionCellNorm.indexOf('PLANTA TERMICA') !== -1) {
       currentSection = 'PLANTA_TERMICA';
       continue;
     }
-    if (colANorm.indexOf('PERSONAL') !== -1 || colANorm.indexOf('GASTOS GENERALES') !== -1) {
+    if (sectionCellNorm.indexOf('PERSONAL') !== -1 || sectionCellNorm.indexOf('GASTOS GENERALES') !== -1) {
       currentSection = 'GASTOS_GENERALES';
       continue;
     }
 
-    if (colANorm !== '') {
+    if (sectionCol !== codeCol && sectionCol !== nameCol && sectionCellNorm !== '') {
       continue;
     }
 
-    var code = cleanKey_(rowDisp[1] || rowVal[1]);
+    var code = cleanKey_(rowDisp[codeCol] || rowVal[codeCol]);
     if (!code) continue;
 
-    var nameRaw = String(rowDisp[2] || rowVal[2] || '').trim();
+    var nameRaw = String(rowDisp[nameCol] || rowVal[nameCol] || '').trim();
     leafRows.push({
       rowIdx: rr,
       rowNumber: rr + 1,
@@ -1031,7 +1204,7 @@ function syncFlujoToCostoProyectado(paramsJson) {
       if (colIdx === -1 || colIdx === undefined) return;
       var rIdx = leaf.rowIdx;
       var formulaStr = layout.formulas[rIdx] ? layout.formulas[rIdx][colIdx] : '';
-      if (formulaStr) {
+      if (isProtectedSubtotalFormula_(formulaStr, colIdx)) {
         skippedFormulaCount++;
         return;
       }
