@@ -1,0 +1,3914 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Costos de Proyectos | Neumann</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            neumann: {
+              orange: '#E88700',
+              orangeHover: '#D07700',
+              amber: '#F59E0B',
+              tint: '#FFF6E8',
+              black: '#0D0D0D',
+              graphite: '#1C1F22',
+              elevated: '#24282C',
+              paper: '#F4F5F7',
+              borderLight: '#E2E5E9',
+              borderDark: '#2E3338',
+              ink: '#14171A',
+              muted: '#4B5563',
+              silver: '#D1D5DB',
+              steel: '#3B6E8C',
+              control: '#2E7D5B'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            body: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Apache ECharts (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --neumann-orange: #E88700;
+      --neumann-orange-hover: #D07700;
+      --neumann-steel: #3B6E8C;
+      --neumann-control: #2E7D5B;
+
+      /* Modo Claro Editorial */
+      --bg-canvas: #FFFFFF;
+      --bg-surface: #F4F5F7;
+      --bg-elevated: #FFFFFF;
+      --border-subtle: #E2E5E9;
+      --text-primary: #14171A;
+      --text-secondary: #4B5563;
+      --accent-tint: #FFF6E8;
+    }
+
+    html:not(.dark) {
+      color-scheme: light;
+    }
+
+    html.dark {
+      /* Modo Oscuro Ejecutivo */
+      --bg-canvas: #0D0D0D;
+      --bg-surface: #1C1F22;
+      --bg-elevated: #24282C;
+      --border-subtle: #2E3338;
+      --text-primary: #FFFFFF;
+      --text-secondary: #D1D5DB;
+      --accent-tint: rgba(232, 135, 0, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: clip;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    /* Barra lateral institucional */
+    .neumann-sidebar {
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    /* Superficie estructural sobria */
+    .neumann-panel {
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+    }
+
+    html.dark .neumann-panel {
+      background-color: var(--bg-surface);
+    }
+
+    /* Tarjetas KPI corporativas */
+    .kpi-card {
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-top: 2px solid var(--border-subtle);
+      border-radius: 4px;
+      transition: border-color 0.15s ease;
+    }
+
+    html.dark .kpi-card {
+      background-color: var(--bg-surface);
+    }
+
+    .kpi-card.kpi-primary {
+      border-top: 3px solid var(--neumann-orange);
+    }
+
+    .kpi-card:hover {
+      border-color: rgba(232, 135, 0, 0.55);
+    }
+
+    .kpi-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(1.05rem, 1.38vw, 1.4rem);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      word-break: normal;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Inputs y selects corporativos */
+    .neumann-input {
+      background-color: #FFFFFF;
+      border: 1px solid #E2E5E9;
+      border-radius: 4px;
+      color: #14171A;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .neumann-input:focus {
+      outline: none;
+      border-color: #E88700;
+      box-shadow: 0 0 0 2px rgba(232, 135, 0, 0.22);
+    }
+
+    html.dark .neumann-input {
+      background-color: #0D0D0D;
+      border: 1px solid #2E3338;
+      color: #FFFFFF;
+    }
+
+    html.dark .neumann-input option {
+      background-color: #1C1F22;
+      color: #FFFFFF;
+    }
+
+    /* Botones institucionales */
+    .btn-primary {
+      background-color: #E88700;
+      color: #FFFFFF;
+      border: 1px solid #E88700;
+      border-radius: 4px;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: #D07700;
+      border-color: #D07700;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    html.dark .btn-secondary {
+      background-color: var(--bg-elevated);
+    }
+
+    .btn-secondary:hover {
+      border-color: #E88700;
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(148, 163, 184, 0.12);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 3px;
+    }
+
+    html.dark ::-webkit-scrollbar-track {
+      background: #0D0D0D;
+    }
+
+    html.dark ::-webkit-scrollbar-thumb {
+      background: #2E3338;
+    }
+
+    html.dark ::-webkit-scrollbar-thumb:hover {
+      background: #E88700;
+    }
+
+    .print-only {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+
+      body {
+        background: #FFFFFF !important;
+        color: #14171A !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print,
+      #loadingOverlay,
+      #copyToast {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      main {
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+
+      .neumann-panel,
+      .kpi-card {
+        background: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .kpi-value {
+        font-size: 1.15rem !important;
+        color: #14171A !important;
+      }
+
+      .overflow-x-auto {
+        overflow: visible !important;
+      }
+
+      table {
+        min-width: 100% !important;
+        width: 100% !important;
+        font-size: 10px !important;
+      }
+
+      th, td {
+        padding: 5px 6px !important;
+      }
+
+      tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      thead {
+        display: table-header-group;
+      }
+
+      tfoot {
+        display: table-row-group;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#E88700]/25">
+
+  <!-- Overlay de Carga -->
+  <div id="loadingOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0D0D0D]/85 backdrop-blur-sm p-4">
+    <div class="neumann-panel px-8 py-7 flex flex-col items-center gap-4 max-w-sm w-full text-center">
+      <div class="w-10 h-10 rounded-full border-2 border-[#E88700]/25 border-t-[#E88700] animate-spin"></div>
+      <div>
+        <p id="loadingTitle" class="text-sm font-bold uppercase tracking-wider">Cargando datos consolidados...</p>
+        <p id="loadingSub" class="text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-1">Sincronizando costos, presupuesto, métricas y flujo mensual</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de confirmación de copiado -->
+  <div id="copyToast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-[4px] bg-[#2E7D5B] text-white text-xs font-semibold border border-white/10 shadow-lg transition-all">
+    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="copyToastText">Columna copiada al portapapeles</span>
+  </div>
+
+  <!-- Contenedor Principal -->
+  <div class="min-h-screen w-full flex flex-col lg:flex-row">
+
+    <!-- SIDEBAR -->
+    <aside class="no-print neumann-sidebar w-full lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen flex flex-col justify-between p-5 gap-6 z-20 overflow-y-auto">
+      <div class="flex flex-col gap-6">
+
+        <!-- LOGO OFICIAL NEUMANN -->
+        <div class="w-full flex items-center justify-start pt-1 pb-4 border-b border-[#E2E5E9] dark:border-[#2E3338] min-h-[54px]">
+          <img
+            id="logoLight"
+            alt="Neumann — Plantas y Equipos Térmicos"
+            class="block dark:hidden max-h-10 w-auto max-w-full object-contain mix-blend-multiply"
+          />
+
+          <img
+            id="logoDark"
+            alt="Neumann — Plantas y Equipos Térmicos"
+            class="hidden dark:block max-h-11 w-auto max-w-full rounded-[4px] object-contain"
+          />
+
+          <div id="logoFallback" class="hidden flex-col">
+            <span class="font-display font-extrabold text-xl tracking-tight text-[#14171A] dark:text-white leading-none">Neumann</span>
+            <span class="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#4B5563] dark:text-[#D1D5DB]">Plantas y Equipos Térmicos</span>
+          </div>
+        </div>
+
+        <!-- Módulos Principales -->
+        <div class="space-y-1">
+          <p class="px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#4B5563] dark:text-[#D1D5DB] mb-2">Módulos</p>
+          <button
+            type="button"
+            id="navModeDashboard"
+            onclick="switchAppView('dashboard')"
+            class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[4px] text-xs font-semibold bg-[#E88700] text-white transition-all text-left"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            Dashboard Ejecutivo
+          </button>
+
+          <button
+            type="button"
+            id="navModeFlujo"
+            onclick="switchAppView('flujo')"
+            class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-[4px] text-xs font-semibold text-[#14171A] dark:text-[#D1D5DB] hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition-all text-left"
+          >
+            <span class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-4 h-4 shrink-0 text-[#3B6E8C]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span class="truncate">Informe Flujo Mensual</span>
+            </span>
+            <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-[3px] bg-[#E2E5E9] dark:bg-[#24282C] text-[#4B5563] dark:text-[#D1D5DB] shrink-0">
+              MM$
+            </span>
+          </button>
+        </div>
+
+        <!-- Navegación Interna del Dashboard -->
+        <nav id="dashboardSubNav" class="space-y-1 pt-4 border-t border-[#E2E5E9] dark:border-[#2E3338]">
+          <p class="px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#4B5563] dark:text-[#D1D5DB] mb-1.5">Secciones Dashboard</p>
+          <a href="#sec-kpis" class="flex items-center gap-2.5 px-3 py-2 rounded-[4px] text-xs font-medium text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#14171A] dark:hover:text-white hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition-colors">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#E88700] shrink-0"></span>
+            Filtros y Resumen KPI
+          </a>
+          <a href="#sec-presupuesto" class="flex items-center gap-2.5 px-3 py-2 rounded-[4px] text-xs font-medium text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#14171A] dark:hover:text-white hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition-colors">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#3B6E8C] shrink-0"></span>
+            Presupuesto y Avance
+          </a>
+          <a href="#sec-graficos" class="flex items-center gap-2.5 px-3 py-2 rounded-[4px] text-xs font-medium text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#14171A] dark:hover:text-white hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition-colors">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#2E7D5B] shrink-0"></span>
+            Análisis Gráfico
+          </a>
+          <a href="#sec-unitarios" class="flex items-center gap-2.5 px-3 py-2 rounded-[4px] text-xs font-medium text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#14171A] dark:hover:text-white hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition-colors">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#3B6E8C] shrink-0"></span>
+            Costos Unitarios
+          </a>
+          <a href="#sec-tabla" class="flex items-center gap-2.5 px-3 py-2 rounded-[4px] text-xs font-medium text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#14171A] dark:hover:text-white hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition-colors">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#E88700] shrink-0"></span>
+            Detalle Consolidado
+          </a>
+        </nav>
+
+        <!-- Selector Único de Apariencia -->
+        <div class="pt-4 border-t border-[#E2E5E9] dark:border-[#2E3338]">
+          <div class="px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#4B5563] dark:text-[#D1D5DB] mb-2">Apariencia</div>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-[4px] bg-[#FFFFFF] dark:bg-[#0D0D0D] border border-[#E2E5E9] dark:border-[#2E3338]">
+            <button
+              type="button"
+              id="btnDarkMode"
+              onclick="setTheme('dark')"
+              class="flex items-center justify-center py-1.5 px-2.5 rounded-[3px] text-xs font-semibold transition-all bg-[#E88700] text-white"
+            >
+              Oscuro
+            </button>
+            <button
+              type="button"
+              id="btnLightMode"
+              onclick="setTheme('light')"
+              class="flex items-center justify-center py-1.5 px-2.5 rounded-[3px] text-xs font-semibold transition-all text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#14171A] dark:hover:text-white"
+            >
+              Claro
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque Inferior: Estado de Conexión Google Sheets -->
+      <div class="pt-4 border-t border-[#E2E5E9] dark:border-[#2E3338] space-y-3">
+        <div class="flex items-start gap-2.5">
+          <span class="w-2 h-2 rounded-full bg-[#2E7D5B] mt-1 shrink-0"></span>
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold leading-snug">
+              Libro <span class="font-mono">410_PROCESO</span>:<br />
+              <span class="font-mono font-bold text-[#E88700]">COSTOS • PPTO • OTs</span>
+            </p>
+            <p id="lastUpdatedText" class="text-[10px] font-mono text-[#4B5563] dark:text-[#D1D5DB] mt-1">
+              Sincronizando datos...
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="fetchData()"
+          class="btn-secondary w-full py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5 text-[#E88700]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Actualizar Datos
+        </button>
+      </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 min-w-0 w-full p-5 sm:p-7 lg:p-9 space-y-8">
+
+      <!-- ENCABEZADO EXCLUSIVO DE IMPRESIÓN / PDF -->
+      <div class="print-only border-b-2 border-[#E88700] pb-4 mb-4">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <img id="printLogoImg" alt="Neumann — Plantas y Equipos Térmicos" class="h-10 w-auto object-contain" />
+            <div>
+              <h1 id="printDocTitle" class="text-lg font-extrabold text-[#14171A]">Informe Ejecutivo de Control de Costos de Proyectos</h1>
+              <p id="printFiltersSummary" class="text-xs text-[#4B5563] mt-0.5 font-medium"></p>
+            </div>
+          </div>
+          <div class="text-right text-xs text-[#4B5563] shrink-0">
+            <p class="font-bold text-[#14171A]">Neumann — Plantas y Equipos Térmicos</p>
+            <p id="printDateStamp" class="font-mono"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           VISTA A: DASHBOARD EJECUTIVO PRINCIPAL
+           =================================================================== -->
+      <div id="viewDashboard" class="space-y-8">
+        <header class="no-print pb-5 border-b border-[#E2E5E9] dark:border-[#2E3338] flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="inline-block w-4 h-[2px] bg-[#E88700]"></span>
+              <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#E88700]">Control Presupuestario y Obras</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight leading-tight">
+                Control de Costos de Proyectos
+              </h1>
+              <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-[3px] bg-[#FFF6E8] text-[#E88700] dark:bg-[#E88700]/15 border border-[#E88700]/30">
+                Consolidado
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-[#4B5563] dark:text-[#D1D5DB] mt-1">
+              Análisis ejecutivo de Horas Hombre (HH), Materiales, Insumos, Presupuesto y Costos Unitarios
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onclick="printReport()"
+              class="btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+            >
+              <svg class="w-4 h-4 text-[#4B5563] dark:text-[#D1D5DB]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              Imprimir / PDF
+            </button>
+
+            <button
+              type="button"
+              onclick="exportCSV()"
+              class="btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Exportar CSV
+            </button>
+          </div>
+        </header>
+
+        <!-- SECCIÓN 1: FILTROS Y RESUMEN KPI -->
+        <section id="sec-kpis" class="space-y-6">
+          <div class="no-print neumann-panel p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+              <h2 class="text-[11px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">
+                Filtros de Segmentación
+              </h2>
+              <span id="filterCounterBadge" class="text-xs font-mono text-[#4B5563] dark:text-[#D1D5DB]">
+                Mostrando 0 de 0 registros
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 items-end">
+              <div class="xl:col-span-3 min-w-0">
+                <label for="filterNombreProyecto" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+                  Nombre Proyecto
+                </label>
+                <select id="filterNombreProyecto" class="neumann-input w-full px-3 py-2 text-xs font-medium">
+                  <option value="">Todos los Proyectos</option>
+                </select>
+              </div>
+
+              <div class="xl:col-span-2 min-w-0">
+                <label for="filterProyecto" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+                  ID Proyecto
+                </label>
+                <select id="filterProyecto" class="neumann-input w-full px-3 py-2 text-xs font-medium">
+                  <option value="">Todos los IDs</option>
+                </select>
+              </div>
+
+              <div class="xl:col-span-3 min-w-0">
+                <label for="filterComponente" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+                  Descripción de Componente
+                </label>
+                <select id="filterComponente" class="neumann-input w-full px-3 py-2 text-xs font-medium">
+                  <option value="">Todos los Componentes</option>
+                </select>
+              </div>
+
+              <div class="xl:col-span-2 min-w-0">
+                <label for="filterSearch" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+                  Búsqueda Rápida
+                </label>
+                <div class="relative">
+                  <svg class="w-3.5 h-3.5 text-[#4B5563] dark:text-[#D1D5DB] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8" />
+                    <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+                  </svg>
+                  <input
+                    id="filterSearch"
+                    type="text"
+                    placeholder="Nombre, ID o comp..."
+                    class="neumann-input w-full pl-8 pr-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div class="xl:col-span-2 min-w-0">
+                <button
+                  type="button"
+                  onclick="resetFilters()"
+                  class="btn-secondary w-full py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5"
+                >
+                  <svg class="w-3.5 h-3.5 text-[#E88700]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                  Limpiar filtros
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Tarjetas KPI Consolidadas -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="kpi-card kpi-primary p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Costo Total</p>
+                <p id="kpiTotal" class="kpi-value font-bold text-[#E88700] mt-2">$ 0</p>
+              </div>
+              <div class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs">
+                <span class="text-[#4B5563] dark:text-[#D1D5DB]">Consolidado general</span>
+                <span id="kpiProjectsCount" class="font-mono font-bold">0 proyectos</span>
+              </div>
+            </div>
+
+            <div class="kpi-card p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Costo Horas Hombre (HH)</p>
+                <p id="kpiHH" class="kpi-value font-bold text-[#2E7D5B] mt-2">$ 0</p>
+              </div>
+              <div class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs">
+                <span class="text-[#4B5563] dark:text-[#D1D5DB]">Participación del total</span>
+                <span id="kpiHHShare" class="font-mono font-bold text-[#2E7D5B]">0,0%</span>
+              </div>
+            </div>
+
+            <div class="kpi-card p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Costo Materiales</p>
+                <p id="kpiMateriales" class="kpi-value font-bold mt-2">$ 0</p>
+              </div>
+              <div class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs">
+                <span class="text-[#4B5563] dark:text-[#D1D5DB]">Participación del total</span>
+                <span id="kpiMatShare" class="font-mono font-bold text-[#E88700]">0,0%</span>
+              </div>
+            </div>
+
+            <div class="kpi-card p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Costo Insumos</p>
+                <p id="kpiInsumos" class="kpi-value font-bold text-[#3B6E8C] mt-2">$ 0</p>
+              </div>
+              <div class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs">
+                <span class="text-[#4B5563] dark:text-[#D1D5DB]">Participación del total</span>
+                <span id="kpiInsShare" class="font-mono font-bold text-[#3B6E8C]">0,0%</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 2: PRESUPUESTO -->
+        <section id="sec-presupuesto" class="space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-2 pb-2 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="inline-block w-3 h-[2px] bg-[#E88700]"></span>
+                <span class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#E88700]">PRESUPUESTO_AVANCE</span>
+              </div>
+              <h2 class="text-lg font-bold tracking-tight">Control de Presupuesto y Avance</h2>
+            </div>
+            <span class="text-xs text-[#4B5563] dark:text-[#D1D5DB]">
+              Comparativa entre costo ejecutado, presupuesto asignado y avance físico
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="kpi-card kpi-primary p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Presupuesto Total</p>
+                <p id="kpiBudgetTotal" class="kpi-value font-bold mt-2">—</p>
+              </div>
+              <div class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs gap-2">
+                <span id="kpiBudgetSubLeft" class="text-[#4B5563] dark:text-[#D1D5DB] truncate">Sin datos en PRESUPUESTO_AVANCE</span>
+                <span id="kpiBudgetProjectsCount" class="font-mono font-bold shrink-0"></span>
+              </div>
+            </div>
+
+            <div class="kpi-card kpi-primary p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">% de Presupuesto Ejecutado</p>
+                <p id="kpiBudgetPct" class="kpi-value font-bold text-[#E88700] mt-2">—</p>
+              </div>
+              <div class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs gap-2">
+                <span id="kpiBudgetExecAmount" class="font-mono text-[#4B5563] dark:text-[#D1D5DB] truncate">Sin datos en PRESUPUESTO_AVANCE</span>
+                <span id="kpiBudgetStatusBadge" class="font-bold text-[#E88700] shrink-0"></span>
+              </div>
+            </div>
+
+            <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">% de Avance del Proyecto</p>
+                <p id="kpiProgressPct" class="kpi-value font-bold text-[#2E7D5B] mt-2">—</p>
+                <div class="w-full h-1.5 bg-[#E2E5E9] dark:bg-[#0D0D0D] mt-2.5 overflow-hidden">
+                  <div id="kpiProgressBar" class="h-1.5 bg-[#2E7D5B] transition-all duration-300" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div class="pt-2.5 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs gap-2">
+                <span id="kpiProgressSubLeft" class="text-[#4B5563] dark:text-[#D1D5DB] truncate">Sin datos en PRESUPUESTO_AVANCE</span>
+                <span id="kpiProgressDiffBadge" class="font-mono font-bold text-[#2E7D5B] shrink-0"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 3: ANÁLISIS GRÁFICO -->
+        <section id="sec-graficos" class="space-y-6">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <div class="neumann-panel p-5 xl:col-span-7 min-w-0">
+              <div class="flex flex-wrap items-start justify-between gap-2 pb-3 mb-3 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+                <div class="min-w-0">
+                  <h3 class="text-xs font-bold uppercase tracking-wider">Top 10 Componentes por Costo Acumulado</h3>
+                  <p class="text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-0.5">Componentes de ingeniería y manufactura con mayor impacto presupuestario</p>
+                </div>
+                <span class="font-mono text-[11px] text-[#4B5563] dark:text-[#D1D5DB] shrink-0">Costo Acumulado ($)</span>
+              </div>
+              <div id="chartTopComponents" style="height: 350px; width: 100%;"></div>
+            </div>
+
+            <div class="neumann-panel p-5 xl:col-span-5 min-w-0">
+              <div class="flex flex-wrap items-start justify-between gap-2 pb-3 mb-3 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+                <div class="min-w-0">
+                  <h3 class="text-xs font-bold uppercase tracking-wider">Distribución del Gasto Total</h3>
+                  <p class="text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-0.5">Participación porcentual por categoría de costo</p>
+                </div>
+                <span class="font-mono text-[11px] text-[#4B5563] dark:text-[#D1D5DB] shrink-0">% Participación</span>
+              </div>
+              <div id="chartDonutShare" style="height: 350px; width: 100%;"></div>
+            </div>
+          </div>
+
+          <div class="neumann-panel p-5 min-w-0">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-3 mb-3 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+              <div class="min-w-0">
+                <h3 class="text-xs font-bold uppercase tracking-wider">Top 10 Proyectos por Costo Total</h3>
+                <p class="text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-0.5">Desglose apilado por Horas Hombre, Materiales e Insumos</p>
+              </div>
+              <span class="font-mono text-[11px] text-[#4B5563] dark:text-[#D1D5DB] shrink-0">Ranking Top 10</span>
+            </div>
+            <div id="chartTopProjects" style="height: 370px; width: 100%;"></div>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 4: COSTOS UNITARIOS -->
+        <section id="sec-unitarios" class="space-y-6 pt-4 border-t border-[#E2E5E9] dark:border-[#2E3338]">
+          <div class="neumann-panel p-5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="inline-block w-3 h-[2px] bg-[#E88700]"></span>
+                  <span class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#E88700]">Cruce METRICAS_PROYECTO</span>
+                </div>
+                <h2 class="text-lg font-bold tracking-tight">
+                  Análisis de Costos Unitarios por Proyecto
+                </h2>
+                <p class="text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-0.5">
+                  Costo unitario promedio y comparativa entre proyectos con métricas registradas
+                </p>
+              </div>
+
+              <div class="w-full lg:w-96 shrink-0">
+                <label for="filterUnitComponente" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+                  Componente (Unidad de Medida)
+                </label>
+                <select id="filterUnitComponente" class="neumann-input w-full px-3 py-2 text-xs font-semibold">
+                  <option value="">Sin componentes con métrica</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="kpi-card kpi-primary p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Costo Unitario Total</p>
+                <p id="kpiUnitTotal" class="kpi-value font-bold text-[#E88700] mt-2">—</p>
+              </div>
+              <div class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs gap-2">
+                <span id="kpiUnitVolLabel" class="font-mono text-[#4B5563] dark:text-[#D1D5DB] truncate">Sin métricas asociadas</span>
+                <span id="kpiUnitProjectsCount" class="font-mono font-bold shrink-0"></span>
+              </div>
+            </div>
+
+            <div class="kpi-card p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Costo Unitario HH</p>
+                <p id="kpiUnitHH" class="kpi-value font-bold text-[#2E7D5B] mt-2">—</p>
+              </div>
+              <div class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs gap-2">
+                <span id="kpiUnitHHSub" class="text-[#4B5563] dark:text-[#D1D5DB] truncate">Sin métricas asociadas</span>
+                <span id="kpiUnitHHShare" class="font-mono font-bold text-[#2E7D5B] shrink-0"></span>
+              </div>
+            </div>
+
+            <div class="kpi-card p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Costo Unitario Materiales</p>
+                <p id="kpiUnitMat" class="kpi-value font-bold mt-2">—</p>
+              </div>
+              <div class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs gap-2">
+                <span id="kpiUnitMatSub" class="text-[#4B5563] dark:text-[#D1D5DB] truncate">Sin métricas asociadas</span>
+                <span id="kpiUnitMatShare" class="font-mono font-bold text-[#E88700] shrink-0"></span>
+              </div>
+            </div>
+
+            <div class="kpi-card p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Costo Unitario Insumos</p>
+                <p id="kpiUnitIns" class="kpi-value font-bold text-[#3B6E8C] mt-2">—</p>
+              </div>
+              <div class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs gap-2">
+                <span id="kpiUnitInsSub" class="text-[#4B5563] dark:text-[#D1D5DB] truncate">Sin métricas asociadas</span>
+                <span id="kpiUnitInsShare" class="font-mono font-bold text-[#3B6E8C] shrink-0"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="neumann-panel p-5 min-w-0">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-3 mb-3 border-b border-[#E2E5E9] dark:border-[#2E3338]">
+              <div class="min-w-0">
+                <h3 id="chartUnitTitle" class="text-xs font-bold uppercase tracking-wider">Comparativa de Costo Unitario por Proyecto</h3>
+                <p class="text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-0.5">Costo por unidad de medida desglosado en Horas Hombre, Materiales e Insumos</p>
+              </div>
+              <span id="chartUnitBadge" class="font-mono text-[11px] text-[#4B5563] dark:text-[#D1D5DB] shrink-0">$ / Unidad</span>
+            </div>
+            <div id="chartUnitCosts" style="height: 350px; width: 100%;"></div>
+          </div>
+
+          <div class="neumann-panel p-5 min-w-0 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold">Tabla Cruzada de Eficiencia y Costo Unitario</h3>
+                <p class="text-xs text-[#4B5563] dark:text-[#D1D5DB]">Cruce exacto entre costos ejecutados y cantidades físicas registradas por proyecto</p>
+              </div>
+
+              <button
+                type="button"
+                onclick="exportUnitCSV()"
+                class="no-print btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 self-start sm:self-auto"
+              >
+                <svg class="w-3.5 h-3.5 text-[#E88700]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Exportar CSV Unitario
+              </button>
+            </div>
+
+            <div class="w-full overflow-x-auto rounded-[4px] border border-[#E2E5E9] dark:border-[#2E3338]">
+              <table class="w-full text-left border-collapse min-w-[980px]">
+                <thead>
+                  <tr class="bg-[#F4F5F7] dark:bg-[#0D0D0D] text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] border-b border-[#E2E5E9] dark:border-[#2E3338] select-none">
+                    <th class="py-3 px-4 whitespace-nowrap">ID Proyecto</th>
+                    <th class="py-3 px-4 whitespace-nowrap">Nombre Proyecto</th>
+                    <th class="py-3 px-4">Componente (Unidad)</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">Cantidad</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">Costo Total</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">Unit. HH</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">Unit. Materiales</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">Unit. Insumos</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap text-[#E88700]">Costo Unitario</th>
+                  </tr>
+                </thead>
+                <tbody id="unitTableBody" class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338] text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 5: DETALLE CONSOLIDADO -->
+        <section id="sec-tabla" class="neumann-panel p-5 min-w-0 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold">Detalle Consolidado de Costos</h3>
+              <p class="no-print text-xs text-[#4B5563] dark:text-[#D1D5DB]">Haz clic en los encabezados de columna para ordenar ascendente o descendentemente</p>
+            </div>
+
+            <div class="no-print flex items-center gap-2">
+              <label for="pageSizeSelect" class="text-xs text-[#4B5563] dark:text-[#D1D5DB]">Filas:</label>
+              <select id="pageSizeSelect" class="neumann-input px-2.5 py-1 text-xs font-mono font-semibold">
+                <option value="15" selected>15</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="w-full overflow-x-auto rounded-[4px] border border-[#E2E5E9] dark:border-[#2E3338]">
+            <table class="w-full text-left border-collapse min-w-[900px]">
+              <thead>
+                <tr class="bg-[#F4F5F7] dark:bg-[#0D0D0D] text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] border-b border-[#E2E5E9] dark:border-[#2E3338] select-none">
+                  <th onclick="sortTable('ID_PROYECTO')" class="py-3 px-4 cursor-pointer hover:text-[#E88700] transition-colors whitespace-nowrap">
+                    ID Proyecto <span id="sort-ID_PROYECTO" class="no-print ml-1 opacity-60">↕</span>
+                  </th>
+                  <th onclick="sortTable('NOMBRE_PROYECTO')" class="py-3 px-4 cursor-pointer hover:text-[#E88700] transition-colors whitespace-nowrap">
+                    Nombre Proyecto <span id="sort-NOMBRE_PROYECTO" class="no-print ml-1 opacity-60">↕</span>
+                  </th>
+                  <th onclick="sortTable('DESCRIPCION_COMPONENTE')" class="py-3 px-4 cursor-pointer hover:text-[#E88700] transition-colors">
+                    Descripción Componente <span id="sort-DESCRIPCION_COMPONENTE" class="no-print ml-1 opacity-60">↕</span>
+                  </th>
+                  <th onclick="sortTable('COSTO_HH')" class="py-3 px-4 text-right cursor-pointer hover:text-[#E88700] transition-colors whitespace-nowrap">
+                    Costo HH <span id="sort-COSTO_HH" class="no-print ml-1 opacity-60">↕</span>
+                  </th>
+                  <th onclick="sortTable('COSTO_MATERIALES')" class="py-3 px-4 text-right cursor-pointer hover:text-[#E88700] transition-colors whitespace-nowrap">
+                    Costo Materiales <span id="sort-COSTO_MATERIALES" class="no-print ml-1 opacity-60">↕</span>
+                  </th>
+                  <th onclick="sortTable('COSTO_INSUMOS')" class="py-3 px-4 text-right cursor-pointer hover:text-[#E88700] transition-colors whitespace-nowrap">
+                    Costo Insumos <span id="sort-COSTO_INSUMOS" class="no-print ml-1 opacity-60">↕</span>
+                  </th>
+                  <th onclick="sortTable('COSTO_TOTAL')" class="py-3 px-4 text-right cursor-pointer hover:text-[#E88700] transition-colors whitespace-nowrap">
+                    Costo Total <span id="sort-COSTO_TOTAL" class="no-print ml-1 text-[#E88700]">↓</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="tableBody" class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338] text-xs"></tbody>
+              <tfoot id="tableFoot" class="bg-[#F4F5F7] dark:bg-[#0D0D0D] font-bold text-xs border-t-2 border-[#E88700]/50"></tfoot>
+            </table>
+          </div>
+
+          <div class="no-print flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+            <p id="paginationInfo" class="text-xs font-mono text-[#4B5563] dark:text-[#D1D5DB]">Mostrando 0 - 0 de 0 registros</p>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                id="btnPrevPage"
+                onclick="changePage(-1)"
+                class="btn-secondary px-3 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:pointer-events-none"
+              >
+                Anterior
+              </button>
+              <span id="pageIndicator" class="px-3 py-1.5 text-xs font-mono font-bold">Página 1 de 1</span>
+              <button
+                type="button"
+                id="btnNextPage"
+                onclick="changePage(1)"
+                class="btn-secondary px-3 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:pointer-events-none"
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===================================================================
+           VISTA B: INFORME FLUJO MENSUAL QUINCENAL (COPIAR Y PEGAR EN MM$)
+           =================================================================== -->
+      <div id="viewFlujo" class="hidden space-y-6">
+        <header class="no-print pb-5 border-b border-[#E2E5E9] dark:border-[#2E3338] flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="inline-block w-4 h-[2px] bg-[#E88700]"></span>
+              <span id="flujoSourceBadge" class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#E88700]">
+                Cruce OTs (402 • 403 • 405)
+              </span>
+            </div>
+            <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight leading-tight">
+              Informe Flujo Mensual Real por Proyecto
+            </h1>
+            <p class="text-xs sm:text-sm text-[#4B5563] dark:text-[#D1D5DB] mt-1">
+              Incluye el <strong>100 % de los costos del proyecto</strong> (WBS Secadores, Planta Térmica y Gastos Generales / Indirectos) en <strong>MM$</strong>
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onclick="switchAppView('dashboard')"
+              class="btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+            >
+              ← Volver al Dashboard
+            </button>
+
+            <button
+              type="button"
+              onclick="printReport()"
+              class="btn-secondary px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+            >
+              <svg class="w-4 h-4 text-[#4B5563] dark:text-[#D1D5DB]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              Imprimir / PDF
+            </button>
+
+            <button
+              type="button"
+              onclick="openSyncCostoModal()"
+              class="px-3.5 py-2 rounded-[4px] text-xs font-semibold text-white bg-[#2E7D5B] hover:opacity-90 transition-all flex items-center gap-1.5"
+              title="Escribe los valores reales directamente en tu Google Sheet COSTO PROYECTADO POR PROYECTO"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Sincronizar con Costo Proyectado
+            </button>
+
+            <button
+              type="button"
+              onclick="exportFlujoCSV()"
+              class="btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Exportar CSV Flujo
+            </button>
+          </div>
+        </header>
+
+        <!-- Panel de Configuración y Filtros del Flujo Mensual -->
+        <div class="no-print neumann-panel p-5 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 items-end">
+            <div class="xl:col-span-4 min-w-0">
+              <label for="flujoProyectoSelect" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+                Proyecto (ID — Nombre)
+              </label>
+              <select id="flujoProyectoSelect" class="neumann-input w-full px-3 py-2 text-xs font-semibold">
+                <option value="">Selecciona un proyecto...</option>
+              </select>
+            </div>
+
+            <div class="xl:col-span-3 min-w-0">
+              <label for="flujoMesSelect" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+                Mes de Flujo (MM-AAAA)
+              </label>
+              <select id="flujoMesSelect" class="neumann-input w-full px-3 py-2 text-xs font-mono font-semibold">
+                <option value="ALL">Todos los Meses (Matriz Horizontal)</option>
+              </select>
+            </div>
+
+            <div class="xl:col-span-3 min-w-0">
+              <label for="flujoScaleSelect" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+                Escala de Valores
+              </label>
+              <select id="flujoScaleSelect" class="neumann-input w-full px-3 py-2 text-xs font-medium">
+                <option value="MM" selected>MM$ (Millones, 2 decimales)</option>
+                <option value="CLP">$ (Pesos exactos)</option>
+              </select>
+            </div>
+
+            <div class="xl:col-span-2 min-w-0">
+              <label for="flujoZeroSelect" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+                Celdas en Cero
+              </label>
+              <select id="flujoZeroSelect" class="neumann-input w-full px-3 py-2 text-xs font-medium">
+                <option value="zero" selected>Mostrar 0,00</option>
+                <option value="blank">Dejar en blanco</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="flujoCopyToolbar" class="pt-3 border-t border-[#E2E5E9] dark:border-[#2E3338] flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-[#4B5563] dark:text-[#D1D5DB]">
+              <span class="font-bold text-[#E88700]">Pegado en Excel / Sheets:</span>
+              Copia el bloque estándar desde <strong>SECADORES</strong> (respeta fórmulas <code class="font-mono">=SUMA()</code>) o incluye los costos indirectos.
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onclick="copyFlujoColumn('matIns', false, false)"
+                class="btn-primary px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+                title="Copia los ítems estándar (11..84 + Planta Térmica) dejando subtotales en blanco"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                </svg>
+                Copiar Mat. e ins. (WBS Ítems)
+              </button>
+
+              <button
+                type="button"
+                onclick="copyFlujoColumn('mod', false, false)"
+                class="px-3.5 py-2 rounded-[4px] text-xs font-semibold text-white bg-[#2E7D5B] hover:opacity-90 transition-all flex items-center gap-1.5"
+                title="Copia los ítems estándar (11..84 + Planta Térmica) de MOD dejando subtotales en blanco"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                </svg>
+                Copiar MOD (WBS Ítems)
+              </button>
+
+              <button
+                type="button"
+                onclick="copyFlujoColumn('matIns', true, true)"
+                class="btn-secondary px-3 py-2 text-xs font-semibold"
+                title="Copia toda la tabla completa incluyendo Gastos Generales / Indirectos y subtotales"
+              >
+                Mat. (Todo incl. indirectos)
+              </button>
+
+              <button
+                type="button"
+                onclick="copyFlujoColumn('mod', true, true)"
+                class="btn-secondary px-3 py-2 text-xs font-semibold"
+                title="Copia toda la tabla completa incluyendo Gastos Generales / Indirectos y subtotales"
+              >
+                MOD (Todo incl. indirectos)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Tarjetas Resumen del Flujo Seleccionado (100% del Proyecto) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+            <div>
+              <p id="flujoKpiMatLabel" class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Mat. e Insumos (Mes)</p>
+              <p id="flujoKpiMatVal" class="kpi-value font-bold mt-2">0,00 MM$</p>
+            </div>
+            <div class="pt-2.5 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs">
+              <span class="text-[#4B5563] dark:text-[#D1D5DB]">Exacto</span>
+              <span id="flujoKpiMatExact" class="font-mono font-bold text-[#E88700]">$ 0</span>
+            </div>
+          </div>
+
+          <div class="kpi-card p-5 flex flex-col justify-between gap-3">
+            <div>
+              <p id="flujoKpiModLabel" class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">MOD / HH (Mes)</p>
+              <p id="flujoKpiModVal" class="kpi-value font-bold text-[#2E7D5B] mt-2">0,00 MM$</p>
+            </div>
+            <div class="pt-2.5 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs">
+              <span id="flujoKpiHorasVal" class="text-[#4B5563] dark:text-[#D1D5DB]">Mano de obra directa</span>
+              <span id="flujoKpiModExact" class="font-mono font-bold text-[#2E7D5B]">$ 0</span>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-primary p-5 flex flex-col justify-between gap-3">
+            <div>
+              <p id="flujoKpiTotLabel" class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Gasto Total Período</p>
+              <p id="flujoKpiTotVal" class="kpi-value font-bold text-[#E88700] mt-2">0,00 MM$</p>
+            </div>
+            <div class="pt-2.5 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs">
+              <span class="text-[#4B5563] dark:text-[#D1D5DB]">Mat+Ins + MOD</span>
+              <span id="flujoKpiTotExact" class="font-mono font-bold">$ 0</span>
+            </div>
+          </div>
+
+          <div class="kpi-card kpi-primary p-5 flex flex-col justify-between gap-3">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB]">Costo Real Total Proyecto</p>
+              <p id="flujoKpiAcumVal" class="kpi-value font-bold mt-2">0,00 MM$</p>
+            </div>
+            <div class="pt-2.5 border-t border-[#E2E5E9] dark:border-[#2E3338] flex items-center justify-between text-xs gap-2">
+              <span id="flujoKpiAcumMat" class="font-mono font-semibold text-[#E88700] truncate">Mat+Ins: 0,00</span>
+              <span id="flujoKpiAcumMod" class="font-mono font-semibold text-[#2E7D5B] shrink-0">MOD: 0,00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla Estructurada WBS + Indirectos -->
+        <div class="neumann-panel p-5 min-w-0 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 id="flujoTableHeaderTitle" class="text-sm font-bold">
+                Costo Real por Componente (MM$)
+              </h3>
+              <p class="no-print text-xs text-[#4B5563] dark:text-[#D1D5DB]">
+                Usa los botones de cada grupo para copiar bloques específicos (Estructuras, Mecanismos, Otros Costos / Indirectos, etc.)
+              </p>
+            </div>
+          </div>
+
+          <div class="w-full overflow-x-auto rounded-[4px] border border-[#E2E5E9] dark:border-[#2E3338]">
+            <table id="flujoWbsTable" class="w-full text-left border-collapse min-w-[780px]">
+              <thead id="flujoTableHead"></thead>
+              <tbody id="flujoTableBody" class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338] text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- MODAL DE SINCRONIZACIÓN CON GOOGLE SHEET "COSTO PROYECTADO POR PROYECTO" -->
+  <div id="syncCostoModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-[#0D0D0D]/80 backdrop-blur-sm p-4">
+    <div class="neumann-panel w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header Modal -->
+      <div class="px-6 py-4 border-b border-[#E2E5E9] dark:border-[#2E3338] flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="inline-block w-3 h-[2px] bg-[#2E7D5B]"></span>
+            <span class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#2E7D5B]">Escritura Directa en Drive</span>
+          </div>
+          <h3 class="text-base sm:text-lg font-bold tracking-tight">Sincronizar con COSTO PROYECTADO POR PROYECTO</h3>
+          <p class="text-xs text-[#4B5563] dark:text-[#D1D5DB] mt-0.5">
+            Escribe los valores reales en negro negrita, limpia celdas en 0 y protege fórmulas, subtotales, "Info para flujo" y meses proyectados posteriores.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeSyncCostoModal()"
+          class="btn-secondary p-1.5 shrink-0"
+          aria-label="Cerrar modal"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Body Modal -->
+      <div class="p-6 overflow-y-auto space-y-4 flex-1">
+        <!-- Proyecto Origen + Enlace Sheet -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-[4px] bg-[#F4F5F7] dark:bg-[#0D0D0D] border border-[#E2E5E9] dark:border-[#2E3338] text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-bold uppercase tracking-wider text-[10px] text-[#4B5563] dark:text-[#D1D5DB]">Proyecto origen:</span>
+            <span id="syncProjectLabel" class="font-mono font-bold text-[#E88700] truncate">—</span>
+          </div>
+          <a
+            id="syncOpenSheetLink"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden items-center gap-1 font-semibold text-[#3B6E8C] hover:underline shrink-0"
+          >
+            Abrir Sheet en Drive
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
+
+        <!-- Controles de Destino y Corte -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <div class="md:col-span-5 min-w-0">
+            <label for="syncTargetSheetSelect" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+              Pestaña Destino (en Costo Proyectado)
+            </label>
+            <div class="flex items-center gap-1.5">
+              <select id="syncTargetSheetSelect" class="neumann-input w-full px-3 py-2 text-xs font-semibold">
+                <option value="">Cargando pestañas...</option>
+              </select>
+              <button
+                type="button"
+                onclick="loadCostoProyectadoSheets(true)"
+                class="btn-secondary px-2.5 py-2 shrink-0"
+                title="Recargar pestañas del archivo destino"
+              >
+                <svg class="w-3.5 h-3.5 text-[#E88700]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="md:col-span-4 min-w-0">
+            <label for="syncModeSelect" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+              Alcance de Meses
+            </label>
+            <select id="syncModeSelect" class="neumann-input w-full px-3 py-2 text-xs font-medium">
+              <option value="single" selected>Solo el mes seleccionado</option>
+              <option value="upto">Todos los meses hasta el corte</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-3 min-w-0">
+            <label for="syncMonthSelect" class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] mb-1">
+              Mes / Corte (MM-AAAA)
+            </label>
+            <select id="syncMonthSelect" class="neumann-input w-full px-3 py-2 text-xs font-mono font-semibold">
+              <option value="">Sin meses disponibles</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 text-xs cursor-pointer select-none">
+          <input id="syncUpdateHhReal" type="checkbox" checked class="w-4 h-4 accent-[#E88700] rounded cursor-pointer" />
+          <span>Actualizar también la celda <strong>"HH MOD del Proyecto → Real"</strong> (mismo valor acumulado MOD en MM$)</span>
+        </label>
+
+        <!-- Banner de Éxito -->
+        <div id="syncSuccessBanner" class="hidden items-center justify-between gap-3 px-4 py-3 rounded-[4px] bg-[#2E7D5B]/15 border border-[#2E7D5B]/40 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <svg class="w-4 h-4 text-[#2E7D5B] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span id="syncSuccessText" class="font-semibold"></span>
+          </div>
+          <a id="syncSuccessTabLink" href="#" target="_blank" rel="noopener noreferrer" class="font-bold text-[#2E7D5B] hover:underline shrink-0">
+            Ver pestaña actualizada →
+          </a>
+        </div>
+
+        <!-- Área de Vista Previa -->
+        <div id="syncPreviewArea" class="space-y-3"></div>
+      </div>
+
+      <!-- Footer Modal -->
+      <div class="px-6 py-3.5 border-t border-[#E2E5E9] dark:border-[#2E3338] bg-[#F4F5F7] dark:bg-[#0D0D0D] flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onclick="runSyncPreview()"
+          class="btn-secondary px-3.5 py-2 text-xs font-semibold"
+        >
+          Actualizar Vista Previa
+        </button>
+
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            onclick="closeSyncCostoModal()"
+            class="btn-secondary px-4 py-2 text-xs font-semibold"
+          >
+            Cerrar
+          </button>
+          <button
+            type="button"
+            id="btnConfirmSyncCosto"
+            onclick="executeSyncToCostoProyectado()"
+            disabled
+            class="px-4 py-2 rounded-[4px] text-xs font-semibold text-white bg-[#2E7D5B] hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none transition-all flex items-center gap-1.5"
+          >
+            Confirmar y Actualizar Sheet
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE LOGOTIPOS OFICIALES NEUMANN (GOOGLE DRIVE)
+    // =========================================================================
+    var LOGO_CONFIG = {
+      darkId: '1UC3Ut1YwGjZFsInv3oEVK-f_rHcindZS',  // LogoWebNegro.png (Modo Oscuro)
+      lightId: '1FyYWJAMzTgb2iy28qcEu8WBgeyQdnaQV', // Logo para fondo claro / impresión
+      costosId: '1xwETOY-PRYR6lSbZRGGnEfxaOcLwf5Ko' // Variante alternativa plataforma costos
+    };
+
+    // =========================================================================
+    // ESTRUCTURA WBS OFICIAL DEL INFORME QUINCENAL (ORDEN EXACTO DE FILAS)
+    // =========================================================================
+    var WBS_TEMPLATE = [
+      { key: 'SECADORES', type: 'root', isStandardWbs: true, code: '', label: 'SECADORES' },
+
+      { key: 'GRP_1', type: 'group', isStandardWbs: true, code: '1', label: 'ESTRUCTURAS' },
+      { key: '11', type: 'item', isStandardWbs: true, group: 'GRP_1', code: '11', label: 'PAREDES', aliases: ['PAREDES'] },
+      { key: '12', type: 'item', isStandardWbs: true, group: 'GRP_1', code: '12', label: 'TECHO', aliases: ['TECHO'] },
+      { key: '13', type: 'item', isStandardWbs: true, group: 'GRP_1', code: '13', label: 'ESTRUCTURAS DE TRANSITO', aliases: ['ESTRUCTURAS DE TRANSITO'] },
+      { key: '14', type: 'item', isStandardWbs: true, group: 'GRP_1', code: '14', label: 'FORRO Y TERMINACIONES', aliases: ['FORRO Y TERMINACIONES'] },
+      { key: '19', type: 'item', isStandardWbs: true, group: 'GRP_1', code: '19', label: 'OPCIONALES', aliases: ['OPCIONALES', 'OPCIONALES PT'] },
+
+      { key: 'GRP_2', type: 'group', isStandardWbs: true, code: '2', label: 'MECANISMOS' },
+      { key: '21', type: 'item', isStandardWbs: true, group: 'GRP_2', code: '21', label: 'MODULO VENTILACIÓN', aliases: ['MODULO VENTILACION'] },
+      { key: '22', type: 'item', isStandardWbs: true, group: 'GRP_2', code: '22', label: 'VENTILAS Y PUERTAS', aliases: ['VENTILAS Y PUERTAS'] },
+      { key: '23', type: 'item', isStandardWbs: true, group: 'GRP_2', code: '23', label: 'DEFLECTORES', aliases: ['DEFLECTORES'] },
+      { key: '24', type: 'item', isStandardWbs: true, group: 'GRP_2', code: '24', label: 'SISTEMA DE CARGA', aliases: ['SISTEMA DE CARGA'] },
+      { key: '25', type: 'item', isStandardWbs: true, group: 'GRP_2', code: '25', label: 'SISTEMA DE EMPUJE CARROS', aliases: ['SISTEMA DE EMPUJE CARROS'] },
+      { key: '26', type: 'item', isStandardWbs: true, group: 'GRP_2', code: '26', label: 'CENTRAL HIDRAULICA SECADOR', aliases: ['CENTRAL HIDRAULICA SECADOR'] },
+      { key: '29', type: 'item', isStandardWbs: true, group: 'GRP_2', code: '29', label: 'OTROS MECANISMOS', aliases: ['OTROS MECANISMOS'] },
+
+      { key: 'GRP_3', type: 'group', isStandardWbs: true, code: '3', label: 'CALEFACCION Y HUMECTACION' },
+      { key: '31', type: 'item', isStandardWbs: true, group: 'GRP_3', code: '31', label: 'INTERCAMBIADORES DE CALOR', aliases: ['INTERCAMBIADORES DE CALOR'] },
+      { key: '32', type: 'item', isStandardWbs: true, group: 'GRP_3', code: '32', label: 'PIPING', aliases: ['PIPING'] },
+
+      { key: 'GRP_6', type: 'group', isStandardWbs: true, code: '6', label: 'CONTROL SECADORES' },
+      { key: '611', type: 'item', isStandardWbs: true, group: 'GRP_6', code: '611', label: 'TABLERO DE FUERZA SECADOR', aliases: ['TABLERO DE FUERZA SECADOR'] },
+      { key: '612', type: 'item', isStandardWbs: true, group: 'GRP_6', code: '612', label: 'TABLERO DE CONTROL SECADOR', aliases: ['TABLERO DE CONTROL SECADOR'] },
+      { key: '613', type: 'item', isStandardWbs: true, group: 'GRP_6', code: '613', label: 'CANALIZACION Y CABLES SEC.', aliases: ['CANALIZACION Y CABLES SEC.', 'CANALIZACION Y CABLES SEC'] },
+      { key: '614', type: 'item', isStandardWbs: true, group: 'GRP_6', code: '614', label: 'INSTRUMENTACION SECADORES', aliases: ['INSTRUMENTACION SECADORES'] },
+
+      { key: 'GRP_8', type: 'group', isStandardWbs: true, code: '8', label: 'MONTAJE, PTA. EN MARCHA Y GARANTIA' },
+      { key: '81', type: 'item', isStandardWbs: true, group: 'GRP_8', code: '81', label: 'MONTAJE MECANICO', aliases: ['MONTAJE MECANICO'] },
+      { key: '82', type: 'item', isStandardWbs: true, group: 'GRP_8', code: '82', label: 'MONTAJE ELECTRICO', aliases: ['MONTAJE ELECTRICO'] },
+      { key: '83', type: 'item', isStandardWbs: true, group: 'GRP_8', code: '83', label: 'PUESTA EN MARCHA', aliases: ['PUESTA EN MARCHA'] },
+      { key: '84', type: 'item', isStandardWbs: true, group: 'GRP_8', code: '84', label: 'GARANTÍA', aliases: ['GARANTIA'] },
+
+      { key: 'PLANTA_TERMICA', type: 'planta', isStandardWbs: true, code: '', label: 'PLANTA TERMICA', aliases: ['PLANTA TERMICA', 'CALDERA'] }
+    ];
+
+    // =========================================================================
+    // ESTADO GLOBAL DE LA APLICACIÓN
+    // =========================================================================
+    var currentAppView = 'dashboard';
+    var rawData = [];
+    var rawMetrics = [];
+    var rawBudgets = [];
+    var rawFlujoMensual = [];
+    var currentFlujoComputedRows = [];
+    var filteredData = [];
+    var unitCrossRows = [];
+    var sortState = { column: 'COSTO_TOTAL', direction: 'desc' };
+    var currentPage = 1;
+    var pageSize = 15;
+    var isPrintModeActive = false;
+    var charts = {
+      topComponents: null,
+      donutShare: null,
+      topProjects: null,
+      unitCosts: null
+    };
+
+    // =========================================================================
+    // NORMALIZACIÓN DE TEXTOS Y PORTAPAPELES
+    // =========================================================================
+    function normalizeText(str) {
+      return String(str !== undefined && str !== null ? str : '')
+        .trim()
+        .toUpperCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    function showCopyToast(message) {
+      var toast = document.getElementById('copyToast');
+      var msgEl = document.getElementById('copyToastText');
+      msgEl.textContent = message || 'Columna copiada al portapapeles';
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(function () {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          function () { showCopyToast(successMsg); },
+          function () { fallbackCopyText(text, successMsg); }
+        );
+      } else {
+        fallbackCopyText(text, successMsg);
+      }
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showCopyToast(successMsg);
+      } catch (e) {
+        alert('No se pudo copiar automáticamente. Usa Exportar CSV Flujo.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // CAMBIO ENTRE DASHBOARD EJECUTIVO E INFORME FLUJO MENSUAL
+    // =========================================================================
+    function switchAppView(viewName) {
+      currentAppView = viewName;
+      var dashEl = document.getElementById('viewDashboard');
+      var flujoEl = document.getElementById('viewFlujo');
+      var subNavEl = document.getElementById('dashboardSubNav');
+      var btnDash = document.getElementById('navModeDashboard');
+      var btnFlujo = document.getElementById('navModeFlujo');
+
+      if (viewName === 'flujo') {
+        dashEl.classList.add('hidden');
+        flujoEl.classList.remove('hidden');
+        subNavEl.classList.add('hidden');
+
+        btnDash.className = 'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[4px] text-xs font-semibold text-[#14171A] dark:text-[#D1D5DB] hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition-all text-left';
+        btnFlujo.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-[4px] text-xs font-semibold bg-[#E88700] text-white transition-all text-left';
+
+        renderFlujoView();
+      } else {
+        flujoEl.classList.add('hidden');
+        dashEl.classList.remove('hidden');
+        subNavEl.classList.remove('hidden');
+
+        btnDash.className = 'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[4px] text-xs font-semibold bg-[#E88700] text-white transition-all text-left';
+        btnFlujo.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-[4px] text-xs font-semibold text-[#14171A] dark:text-[#D1D5DB] hover:bg-[#E2E5E9]/60 dark:hover:bg-[#24282C] transition-all text-left';
+
+        setTimeout(window.resizeAllCharts, 50);
+      }
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN DE LOGOS CON RESPALDO AUTOMÁTICO
+    // =========================================================================
+    function initLogos() {
+      var darkEl = document.getElementById('logoDark');
+      var lightEl = document.getElementById('logoLight');
+      var printLogoEl = document.getElementById('printLogoImg');
+      var fallbackEl = document.getElementById('logoFallback');
+
+      function setupLogoSource(imgEl, fileId) {
+        if (!imgEl) return;
+        var primaryUrl = 'https://lh3.googleusercontent.com/d/' + fileId;
+        var secondaryUrl = 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1000';
+        imgEl.setAttribute('data-attempt', '1');
+        imgEl.src = primaryUrl;
+
+        imgEl.onload = function () {
+          if (window.resizeAllCharts) window.resizeAllCharts();
+        };
+
+        imgEl.onerror = function () {
+          if (imgEl.getAttribute('data-attempt') === '1') {
+            imgEl.setAttribute('data-attempt', '2');
+            imgEl.src = secondaryUrl;
+          } else {
+            if (imgEl === printLogoEl) {
+              imgEl.style.display = 'none';
+              return;
+            }
+            darkEl.style.display = 'none';
+            lightEl.style.display = 'none';
+            fallbackEl.classList.remove('hidden');
+            fallbackEl.classList.add('flex');
+            if (window.resizeAllCharts) window.resizeAllCharts();
+          }
+        };
+      }
+
+      if (LOGO_CONFIG.darkId && LOGO_CONFIG.lightId) {
+        setupLogoSource(darkEl, LOGO_CONFIG.darkId);
+        setupLogoSource(lightEl, LOGO_CONFIG.lightId);
+        setupLogoSource(printLogoEl, LOGO_CONFIG.lightId);
+      } else {
+        darkEl.style.display = 'none';
+        lightEl.style.display = 'none';
+        if (printLogoEl) printLogoEl.style.display = 'none';
+        fallbackEl.classList.remove('hidden');
+        fallbackEl.classList.add('flex');
+      }
+    }
+
+    // =========================================================================
+    // IMPRIMIR / GUARDAR EN PDF CON DATOS FILTRADOS
+    // =========================================================================
+    function printReport() {
+      var prevThemeIsDark = document.documentElement.classList.contains('dark');
+      var now = new Date();
+      var dateStr = now.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      var timeStr = now.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('printDateStamp').textContent = 'Emitido: ' + dateStr + ' ' + timeStr;
+
+      if (currentAppView === 'flujo') {
+        var projSel = document.getElementById('flujoProyectoSelect');
+        var mesSel = document.getElementById('flujoMesSelect');
+        var projTxt = projSel && projSel.selectedOptions[0] ? projSel.selectedOptions[0].textContent : '';
+        var mesTxt = mesSel && mesSel.selectedOptions[0] ? mesSel.selectedOptions[0].textContent : '';
+        document.getElementById('printDocTitle').textContent = 'Informe Flujo Mensual Real por Componente (WBS)';
+        document.getElementById('printFiltersSummary').textContent = 'Proyecto: ' + projTxt + '  |  Período: ' + mesTxt;
+      } else {
+        var nombreProy = document.getElementById('filterNombreProyecto').value || 'Todos los Proyectos';
+        var idProy = document.getElementById('filterProyecto').value || 'Todos los IDs';
+        var comp = document.getElementById('filterComponente').value || 'Todos los Componentes';
+        var search = document.getElementById('filterSearch').value.trim();
+        var unitSel = document.getElementById('filterUnitComponente');
+        var unitLabel = unitSel && unitSel.selectedOptions[0] ? unitSel.selectedOptions[0].textContent : '';
+
+        var filtersList = [
+          'Proyecto: ' + nombreProy,
+          'ID: ' + idProy,
+          'Componente: ' + comp
+        ];
+        if (search) filtersList.push('Búsqueda: "' + search + '"');
+        if (unitLabel) filtersList.push('Análisis Unitario: ' + unitLabel);
+        filtersList.push('Registros: ' + filteredData.length);
+
+        document.getElementById('printDocTitle').textContent = 'Informe Ejecutivo de Control de Costos de Proyectos';
+        document.getElementById('printFiltersSummary').textContent = filtersList.join('  |  ');
+      }
+
+      isPrintModeActive = true;
+      if (prevThemeIsDark) {
+        setTheme('light');
+      }
+      renderTable();
+      window.resizeAllCharts();
+
+      setTimeout(function () {
+        window.print();
+        setTimeout(function () {
+          isPrintModeActive = false;
+          if (prevThemeIsDark) {
+            setTheme('dark');
+          }
+          renderTable();
+          window.resizeAllCharts();
+        }, 300);
+      }, 350);
+    }
+
+    // =========================================================================
+    // FORMATEO MONETARIO, MM$ Y CANTIDADES
+    // =========================================================================
+    function formatCurrency(value) {
+      var num = Math.round(Number(value) || 0);
+      var sign = num < 0 ? '-' : '';
+      var formatted = Math.abs(num)
+        .toString()
+        .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return sign + '$ ' + formatted;
+    }
+
+    function formatMM(value, zeroMode) {
+      var num = (Number(value) || 0) / 1000000;
+      if (Math.abs(num) < 0.0005) {
+        return zeroMode === 'blank' ? '' : '0,00';
+      }
+      var sign = num < 0 ? '-' : '';
+      var parts = Math.abs(num).toFixed(2).split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return sign + parts.join(',');
+    }
+
+    function formatFlujoCell(value, scale, zeroMode) {
+      var num = Number(value) || 0;
+      if (scale === 'CLP') {
+        var rounded = Math.round(num);
+        if (rounded === 0) return zeroMode === 'blank' ? '' : '0';
+        var sign = rounded < 0 ? '-' : '';
+        return sign + Math.abs(rounded).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+      return formatMM(num, zeroMode);
+    }
+
+    function formatQuantity(value) {
+      var num = Number(value) || 0;
+      if (Number.isInteger(num)) {
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+      var parts = num.toFixed(2).split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return parts.join(',');
+    }
+
+    function formatCompactCurrency(value) {
+      var num = Number(value) || 0;
+      if (Math.abs(num) >= 1e9) return '$ ' + (num / 1e9).toFixed(1).replace('.', ',') + 'B';
+      if (Math.abs(num) >= 1e6) return '$ ' + Math.round(num / 1e6) + 'M';
+      if (Math.abs(num) >= 1e3) return '$ ' + Math.round(num / 1e3) + 'K';
+      return formatCurrency(num);
+    }
+
+    function formatPercent(value) {
+      return (Number(value) || 0).toFixed(1).replace('.', ',') + '%';
+    }
+
+    // =========================================================================
+    // GESTIÓN DE TEMA (MODO OSCURO POR DEFECTO / MODO CLARO)
+    // =========================================================================
+    function setTheme(theme) {
+      var html = document.documentElement;
+      var isDark = theme === 'dark';
+
+      if (isDark) {
+        html.classList.add('dark');
+      } else {
+        html.classList.remove('dark');
+      }
+
+      var btnDark = document.getElementById('btnDarkMode');
+      var btnLight = document.getElementById('btnLightMode');
+      var badge = document.getElementById('themeBadge');
+      var headerIcon = document.getElementById('headerThemeIcon');
+      var headerLabel = document.getElementById('headerThemeLabel');
+
+      if (isDark) {
+        if (btnDark) btnDark.className = 'flex items-center justify-center py-1.5 px-2.5 rounded-[3px] text-xs font-semibold transition-all bg-[#E88700] text-white';
+        if (btnLight) btnLight.className = 'flex items-center justify-center py-1.5 px-2.5 rounded-[3px] text-xs font-semibold transition-all text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#14171A] dark:hover:text-white';
+        if (badge) badge.textContent = 'Modo Oscuro';
+        if (headerIcon) headerIcon.textContent = '';
+        if (headerLabel) headerLabel.textContent = 'Modo Claro';
+      } else {
+        if (btnLight) btnLight.className = 'flex items-center justify-center py-1.5 px-2.5 rounded-[3px] text-xs font-semibold transition-all bg-[#E88700] text-white';
+        if (btnDark) btnDark.className = 'flex items-center justify-center py-1.5 px-2.5 rounded-[3px] text-xs font-semibold transition-all text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#14171A] dark:hover:text-white';
+        if (badge) badge.textContent = 'Modo Claro';
+        if (headerIcon) headerIcon.textContent = '';
+        if (headerLabel) headerLabel.textContent = 'Modo Oscuro';
+      }
+
+      renderAllCharts();
+      updateUnitAnalysis();
+    }
+
+    function toggleTheme() {
+      var isDark = document.documentElement.classList.contains('dark');
+      setTheme(isDark ? 'light' : 'dark');
+    }
+
+    // =========================================================================
+    // CARGA DE DATOS DESDE GOOGLE APPS SCRIPT
+    // =========================================================================
+    function fetchData() {
+      var overlay = document.getElementById('loadingOverlay');
+      document.getElementById('loadingTitle').textContent = 'Cargando datos consolidados...';
+      document.getElementById('loadingSub').textContent = 'Sincronizando costos, presupuesto, métricas y flujo mensual';
+      overlay.classList.remove('hidden');
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function (jsonString) {
+            try {
+              var parsed = JSON.parse(jsonString || '[]');
+              if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.consolidado)) {
+                onDataLoaded(
+                  parsed.consolidado,
+                  parsed.metricas || [],
+                  parsed.presupuesto || [],
+                  parsed.flujoMensual || [],
+                  parsed.flujoDebug || null
+                );
+              } else if (Array.isArray(parsed)) {
+                onDataLoaded(parsed, [], [], [], null);
+              } else {
+                onDataLoaded([], [], [], [], null);
+              }
+            } catch (err) {
+              console.error('Error al parsear JSON:', err);
+              onDataLoaded([], [], [], [], null);
+            }
+          })
+          .withFailureHandler(function (err) {
+            console.error('Error de servidor Apps Script:', err);
+            overlay.classList.add('hidden');
+            alert('No se pudieron cargar los datos del libro de Google Sheets.');
+          })
+          .getData();
+      } else {
+        setTimeout(function () {
+          onDataLoaded(
+            [
+              { ID_PROYECTO: '84', NOMBRE_PROYECTO: 'ARAUCO', DESCRIPCION_COMPONENTE: 'PAREDES', COSTO_HH: 24670000, COSTO_MATERIALES: 15000000, COSTO_INSUMOS: 1790000, COSTO_TOTAL: 41460000 }
+            ],
+            [],
+            [
+              { ID_PROYECTO: '84', PRESUPUESTO_TOTAL: 175224000, PORCENTAJE_AVANCE: 85 }
+            ],
+            [
+              { ID_PROYECTO: '84', MES_KEY: '2026-08', MES_LABEL: '08-2026', ID_COMPONENTE: '11', COMPONENTE: 'PAREDES', EQUIPO: 'SECADORES', MAT: 5000000, INS: 400000, HH: 11200000 },
+              { ID_PROYECTO: '84', MES_KEY: '2026-10', MES_LABEL: '10-2026', ID_COMPONENTE: '90', COMPONENTE: 'GASTOS GENERALES', EQUIPO: '', MAT: 0, INS: 9747549, HH: 27168800 }
+            ],
+            { hhCount: 2, matCount: 1, insCount: 2 }
+          );
+        }, 300);
+      }
+    }
+
+    function onDataLoaded(rows, metrics, budgets, flujoMensual, flujoDebug) {
+      rawData = (Array.isArray(rows) ? rows : []).map(function (r) {
+        var hh = Number(r.COSTO_HH) || 0;
+        var mat = Number(r.COSTO_MATERIALES) || 0;
+        var ins = Number(r.COSTO_INSUMOS) || 0;
+        var tot = Number(r.COSTO_TOTAL) || (hh + mat + ins);
+        return {
+          ID_PROYECTO: String(r.ID_PROYECTO !== undefined && r.ID_PROYECTO !== null ? r.ID_PROYECTO : '').trim(),
+          NOMBRE_PROYECTO: String(r.NOMBRE_PROYECTO !== undefined && r.NOMBRE_PROYECTO !== null ? r.NOMBRE_PROYECTO : '').trim(),
+          DESCRIPCION_COMPONENTE: String(r.DESCRIPCION_COMPONENTE !== undefined && r.DESCRIPCION_COMPONENTE !== null ? r.DESCRIPCION_COMPONENTE : '').trim(),
+          COSTO_HH: hh,
+          COSTO_MATERIALES: mat,
+          COSTO_INSUMOS: ins,
+          COSTO_TOTAL: tot
+        };
+      });
+
+      var idByNormalizedName = {};
+      var idByNormalizedCombined = {};
+      rawData.forEach(function (r) {
+        if (!r.ID_PROYECTO) return;
+        var normId = normalizeText(r.ID_PROYECTO);
+        idByNormalizedCombined[normId] = r.ID_PROYECTO;
+        if (r.NOMBRE_PROYECTO) {
+          var normName = normalizeText(r.NOMBRE_PROYECTO);
+          idByNormalizedName[normName] = r.ID_PROYECTO;
+          idByNormalizedCombined[normalizeText(r.ID_PROYECTO + ' ' + r.NOMBRE_PROYECTO)] = r.ID_PROYECTO;
+          idByNormalizedCombined[normalizeText(r.ID_PROYECTO + ' - ' + r.NOMBRE_PROYECTO)] = r.ID_PROYECTO;
+        }
+      });
+
+      function resolveCanonicalProjectId(rawProjStr) {
+        var clean = String(rawProjStr || '').trim();
+        if (!clean) return '';
+        var norm = normalizeText(clean);
+        if (idByNormalizedCombined[norm]) return idByNormalizedCombined[norm];
+        if (idByNormalizedName[norm]) return idByNormalizedName[norm];
+        var firstToken = clean.split(/[\s-]+/)[0];
+        if (firstToken && idByNormalizedCombined[normalizeText(firstToken)]) {
+          return idByNormalizedCombined[normalizeText(firstToken)];
+        }
+        return clean;
+      }
+
+      rawMetrics = (Array.isArray(metrics) ? metrics : [])
+        .map(function (m) {
+          return {
+            ID_PROYECTO: resolveCanonicalProjectId(m.ID_PROYECTO),
+            DESCRIPCION_COMPONENTE: String(m.DESCRIPCION_COMPONENTE !== undefined && m.DESCRIPCION_COMPONENTE !== null ? m.DESCRIPCION_COMPONENTE : '').trim(),
+            UNIDAD: String(m.UNIDAD !== undefined && m.UNIDAD !== null ? m.UNIDAD : '').trim().toUpperCase(),
+            CANTIDAD: Number(m.CANTIDAD) || 0
+          };
+        })
+        .filter(function (m) {
+          return m.ID_PROYECTO && m.DESCRIPCION_COMPONENTE && m.CANTIDAD > 0;
+        });
+
+      rawBudgets = (Array.isArray(budgets) ? budgets : [])
+        .map(function (b) {
+          return {
+            ID_PROYECTO: resolveCanonicalProjectId(b.ID_PROYECTO),
+            PRESUPUESTO_TOTAL: Number(b.PRESUPUESTO_TOTAL) || 0,
+            PORCENTAJE_AVANCE: Number(b.PORCENTAJE_AVANCE) || 0
+          };
+        })
+        .filter(function (b) {
+          return b.ID_PROYECTO;
+        });
+
+      rawFlujoMensual = (Array.isArray(flujoMensual) ? flujoMensual : []).map(function (f) {
+        return {
+          ID_PROYECTO: resolveCanonicalProjectId(f.ID_PROYECTO),
+          MES_KEY: String(f.MES_KEY || f.MES || '9999-99').trim(),
+          MES_LABEL: String(f.MES_LABEL || f.MES || 'Sin Fecha').trim(),
+          ID_COMPONENTE: String(f.ID_COMPONENTE || '').trim(),
+          COMPONENTE: String(f.COMPONENTE || f.COMPONENTE_NOMBRE || '').trim(),
+          EQUIPO: String(f.EQUIPO || '').trim(),
+          HH: Number(f.HH !== undefined ? f.HH : f.MOD) || 0,
+          MAT: Number(f.MAT) || 0,
+          INS: Number(f.INS) || 0
+        };
+      });
+
+      var badgeEl = document.getElementById('flujoSourceBadge');
+      if (badgeEl && flujoDebug) {
+        badgeEl.textContent = '402_HH: ' + flujoDebug.hhCount + ' • 403_MAT: ' + flujoDebug.matCount + ' • 405_INS: ' + flujoDebug.insCount;
+      }
+
+      populateDropdowns();
+      populateUnitComponentDropdown();
+      populateFlujoControls();
+      applyFilters();
+      renderFlujoView();
+
+      var now = new Date();
+      var timeStr = now.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('lastUpdatedText').textContent = 'Act.: ' + timeStr + ' (' + rawData.length + ' filas)';
+      document.getElementById('loadingOverlay').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // FILTROS Y ORDENAMIENTO DASHBOARD PRINCIPAL
+    // =========================================================================
+    function populateDropdowns() {
+      var selNombre = document.getElementById('filterNombreProyecto');
+      var selProyecto = document.getElementById('filterProyecto');
+      var selComponente = document.getElementById('filterComponente');
+
+      var prevNombre = selNombre.value;
+      var prevProy = selProyecto.value;
+      var prevComp = selComponente.value;
+
+      var nombreSet = {};
+      var proySet = {};
+      var compSet = {};
+
+      rawData.forEach(function (d) {
+        if (d.NOMBRE_PROYECTO) nombreSet[d.NOMBRE_PROYECTO] = true;
+        if (d.ID_PROYECTO) proySet[d.ID_PROYECTO] = true;
+        if (d.DESCRIPCION_COMPONENTE) compSet[d.DESCRIPCION_COMPONENTE] = true;
+      });
+
+      var nombres = Object.keys(nombreSet).sort(function (a, b) {
+        return a.localeCompare(b, 'es', { sensitivity: 'base' });
+      });
+
+      var proyectos = Object.keys(proySet).sort(function (a, b) {
+        return a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
+      });
+
+      var componentes = Object.keys(compSet).sort(function (a, b) {
+        return a.localeCompare(b, 'es', { sensitivity: 'base' });
+      });
+
+      selNombre.innerHTML = '<option value="">Todos los Proyectos</option>' +
+        nombres.map(function (n) {
+          return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>';
+        }).join('');
+
+      selProyecto.innerHTML = '<option value="">Todos los IDs</option>' +
+        proyectos.map(function (p) {
+          return '<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>';
+        }).join('');
+
+      selComponente.innerHTML = '<option value="">Todos los Componentes</option>' +
+        componentes.map(function (c) {
+          return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+        }).join('');
+
+      if (nombreSet[prevNombre]) selNombre.value = prevNombre;
+      if (proySet[prevProy]) selProyecto.value = prevProy;
+      if (compSet[prevComp]) selComponente.value = prevComp;
+    }
+
+    function populateUnitComponentDropdown() {
+      var selUnitComp = document.getElementById('filterUnitComponente');
+      var prevVal = selUnitComp.value;
+
+      var compUnitMap = {};
+      rawMetrics.forEach(function (m) {
+        var normComp = normalizeText(m.DESCRIPCION_COMPONENTE);
+        var unit = m.UNIDAD || 'UN';
+        var key = normComp + '||' + unit;
+        if (!compUnitMap[key]) {
+          compUnitMap[key] = {
+            key: key,
+            label: m.DESCRIPCION_COMPONENTE.toUpperCase() + ' (' + unit + ')',
+            normComp: normComp,
+            unit: unit
+          };
+        }
+      });
+
+      var items = Object.keys(compUnitMap)
+        .map(function (k) { return compUnitMap[k]; })
+        .sort(function (a, b) {
+          return a.label.localeCompare(b.label, 'es', { sensitivity: 'base' });
+        });
+
+      if (items.length === 0) {
+        selUnitComp.innerHTML = '<option value="">Sin métricas registradas en METRICAS_PROYECTO</option>';
+        return;
+      }
+
+      selUnitComp.innerHTML = items.map(function (item) {
+        return '<option value="' + escapeHtml(item.key) + '">' + escapeHtml(item.label) + '</option>';
+      }).join('');
+
+      if (compUnitMap[prevVal]) {
+        selUnitComp.value = prevVal;
+      } else {
+        selUnitComp.value = items[0].key;
+      }
+    }
+
+    function applyFilters() {
+      var nombreVal = document.getElementById('filterNombreProyecto').value;
+      var proyVal = document.getElementById('filterProyecto').value;
+      var compVal = document.getElementById('filterComponente').value;
+      var searchVal = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+      if (compVal) {
+        var normGlobalComp = normalizeText(compVal);
+        var selUnitComp = document.getElementById('filterUnitComponente');
+        for (var i = 0; i < selUnitComp.options.length; i++) {
+          var optVal = selUnitComp.options[i].value;
+          if (optVal && optVal.split('||')[0] === normGlobalComp) {
+            selUnitComp.value = optVal;
+            break;
+          }
+        }
+      }
+
+      filteredData = rawData.filter(function (row) {
+        if (nombreVal && row.NOMBRE_PROYECTO !== nombreVal) return false;
+        if (proyVal && row.ID_PROYECTO !== proyVal) return false;
+        if (compVal && row.DESCRIPCION_COMPONENTE !== compVal) return false;
+        if (searchVal) {
+          var matchNombre = row.NOMBRE_PROYECTO.toLowerCase().indexOf(searchVal) !== -1;
+          var matchProy = row.ID_PROYECTO.toLowerCase().indexOf(searchVal) !== -1;
+          var matchComp = row.DESCRIPCION_COMPONENTE.toLowerCase().indexOf(searchVal) !== -1;
+          if (!matchNombre && !matchProy && !matchComp) return false;
+        }
+        return true;
+      });
+
+      sortFilteredData();
+      currentPage = 1;
+
+      document.getElementById('filterCounterBadge').textContent =
+        'Mostrando ' + filteredData.length + ' de ' + rawData.length + ' registros';
+
+      updateKPIs();
+      updateBudgetKPIs();
+      renderAllCharts();
+      updateUnitAnalysis();
+      renderTable();
+    }
+
+    function resetFilters() {
+      document.getElementById('filterNombreProyecto').value = '';
+      document.getElementById('filterProyecto').value = '';
+      document.getElementById('filterComponente').value = '';
+      document.getElementById('filterSearch').value = '';
+      applyFilters();
+    }
+
+    function sortFilteredData() {
+      var column = sortState.column;
+      var mult = sortState.direction === 'asc' ? 1 : -1;
+
+      filteredData.sort(function (a, b) {
+        var valA = a[column];
+        var valB = b[column];
+
+        if (typeof valA === 'number' && typeof valB === 'number') {
+          return (valA - valB) * mult;
+        }
+        return String(valA).localeCompare(String(valB), 'es', { numeric: true, sensitivity: 'base' }) * mult;
+      });
+    }
+
+    function sortTable(column) {
+      if (sortState.column === column) {
+        sortState.direction = sortState.direction === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortState.column = column;
+        var isNumeric = filteredData.length > 0 && typeof filteredData[0][column] === 'number';
+        sortState.direction = isNumeric ? 'desc' : 'asc';
+      }
+
+      ['ID_PROYECTO', 'NOMBRE_PROYECTO', 'DESCRIPCION_COMPONENTE', 'COSTO_HH', 'COSTO_MATERIALES', 'COSTO_INSUMOS', 'COSTO_TOTAL'].forEach(function (col) {
+        var el = document.getElementById('sort-' + col);
+        if (!el) return;
+        if (col === sortState.column) {
+          el.textContent = sortState.direction === 'asc' ? '↑' : '↓';
+          el.className = 'no-print ml-1 text-[#E88700] font-bold';
+        } else {
+          el.textContent = '↕';
+          el.className = 'no-print ml-1 opacity-50';
+        }
+      });
+
+      sortFilteredData();
+      currentPage = 1;
+      renderTable();
+    }
+
+    // =========================================================================
+    // SECCIÓN 1: ACTUALIZACIÓN DE KPIS CONSOLIDADOS
+    // =========================================================================
+    function updateKPIs() {
+      var sumTotal = 0;
+      var sumHH = 0;
+      var sumMat = 0;
+      var sumIns = 0;
+      var uniqueProjects = {};
+
+      filteredData.forEach(function (r) {
+        sumTotal += r.COSTO_TOTAL;
+        sumHH += r.COSTO_HH;
+        sumMat += r.COSTO_MATERIALES;
+        sumIns += r.COSTO_INSUMOS;
+        var projKey = r.ID_PROYECTO || r.NOMBRE_PROYECTO;
+        if (projKey) uniqueProjects[projKey] = true;
+      });
+
+      var pctHH = sumTotal > 0 ? (sumHH / sumTotal) * 100 : 0;
+      var pctMat = sumTotal > 0 ? (sumMat / sumTotal) * 100 : 0;
+      var pctIns = sumTotal > 0 ? (sumIns / sumTotal) * 100 : 0;
+
+      document.getElementById('kpiTotal').textContent = formatCurrency(sumTotal);
+      document.getElementById('kpiHH').textContent = formatCurrency(sumHH);
+      document.getElementById('kpiMateriales').textContent = formatCurrency(sumMat);
+      document.getElementById('kpiInsumos').textContent = formatCurrency(sumIns);
+
+      var pCount = Object.keys(uniqueProjects).length;
+      document.getElementById('kpiProjectsCount').textContent = pCount + ' ' + (pCount === 1 ? 'proyecto' : 'proyectos');
+      document.getElementById('kpiHHShare').textContent = formatPercent(pctHH);
+      document.getElementById('kpiMatShare').textContent = formatPercent(pctMat);
+      document.getElementById('kpiInsShare').textContent = formatPercent(pctIns);
+    }
+
+    // =========================================================================
+    // SECCIÓN 2: PRESUPUESTO Y AVANCE
+    // =========================================================================
+    function clearBudgetKPICards(msg) {
+      var text = msg || 'Sin datos en PRESUPUESTO_AVANCE';
+      document.getElementById('kpiBudgetTotal').textContent = '—';
+      document.getElementById('kpiBudgetPct').textContent = '—';
+      document.getElementById('kpiProgressPct').textContent = '—';
+
+      document.getElementById('kpiBudgetSubLeft').textContent = text;
+      document.getElementById('kpiBudgetProjectsCount').textContent = '';
+
+      document.getElementById('kpiBudgetExecAmount').textContent = text;
+      document.getElementById('kpiBudgetStatusBadge').textContent = '';
+
+      document.getElementById('kpiProgressBar').style.width = '0%';
+      document.getElementById('kpiProgressSubLeft').textContent = text;
+      document.getElementById('kpiProgressDiffBadge').textContent = '';
+    }
+
+    function updateBudgetKPIs() {
+      if (!rawBudgets || rawBudgets.length === 0) {
+        clearBudgetKPICards('Sin datos en PRESUPUESTO_AVANCE');
+        return;
+      }
+
+      var budgetMap = {};
+      rawBudgets.forEach(function (b) {
+        var normId = normalizeText(b.ID_PROYECTO);
+        if (normId) budgetMap[normId] = b;
+      });
+
+      var executedByProject = {};
+      filteredData.forEach(function (r) {
+        var normId = normalizeText(r.ID_PROYECTO);
+        if (!normId) return;
+        executedByProject[normId] = (executedByProject[normId] || 0) + r.COSTO_TOTAL;
+      });
+
+      var totalBudget = 0;
+      var executedOfBudgeted = 0;
+      var weightedProgressSum = 0;
+      var simpleProgressSum = 0;
+      var budgetedCount = 0;
+
+      Object.keys(executedByProject).forEach(function (normId) {
+        var b = budgetMap[normId];
+        if (!b) return;
+
+        budgetedCount++;
+        totalBudget += b.PRESUPUESTO_TOTAL;
+        executedOfBudgeted += executedByProject[normId];
+        weightedProgressSum += b.PRESUPUESTO_TOTAL * b.PORCENTAJE_AVANCE;
+        simpleProgressSum += b.PORCENTAJE_AVANCE;
+      });
+
+      if (budgetedCount === 0) {
+        clearBudgetKPICards('Proyecto sin presupuesto registrado');
+        return;
+      }
+
+      var pctExecuted = totalBudget > 0 ? (executedOfBudgeted / totalBudget) * 100 : 0;
+      var avgProgress = totalBudget > 0
+        ? (weightedProgressSum / totalBudget)
+        : (simpleProgressSum / budgetedCount);
+
+      document.getElementById('kpiBudgetTotal').textContent = formatCurrency(totalBudget);
+      document.getElementById('kpiBudgetSubLeft').textContent = 'Presupuesto asignado';
+      document.getElementById('kpiBudgetProjectsCount').textContent =
+        budgetedCount + ' ' + (budgetedCount === 1 ? 'proyecto' : 'proyectos');
+
+      document.getElementById('kpiBudgetPct').textContent = formatPercent(pctExecuted);
+      document.getElementById('kpiBudgetExecAmount').textContent = 'Ejecutado: ' + formatCurrency(executedOfBudgeted);
+
+      var statusBadge = document.getElementById('kpiBudgetStatusBadge');
+      if (pctExecuted > 100) {
+        statusBadge.textContent = 'Sobrecosto';
+        statusBadge.className = 'font-bold text-rose-500 shrink-0';
+      } else if (pctExecuted >= 85) {
+        statusBadge.textContent = 'En control';
+        statusBadge.className = 'font-bold text-[#E88700] shrink-0';
+      } else {
+        statusBadge.textContent = 'Disponible';
+        statusBadge.className = 'font-bold text-[#2E7D5B] shrink-0';
+      }
+
+      document.getElementById('kpiProgressPct').textContent = formatPercent(avgProgress);
+      var clampedBar = Math.min(Math.max(avgProgress, 0), 100);
+      document.getElementById('kpiProgressBar').style.width = clampedBar.toFixed(1) + '%';
+
+      document.getElementById('kpiProgressSubLeft').textContent = 'Avance vs. Presupuesto';
+      var diff = avgProgress - pctExecuted;
+      var diffBadge = document.getElementById('kpiProgressDiffBadge');
+      var diffSign = diff > 0 ? '+' : '';
+      diffBadge.textContent = diffSign + formatPercent(diff);
+      diffBadge.className = diff >= 0
+        ? 'font-mono font-bold text-[#2E7D5B] shrink-0'
+        : 'font-mono font-bold text-rose-500 shrink-0';
+    }
+
+    // =========================================================================
+    // SECCIÓN 3: GRÁFICOS PRINCIPALES (PALETA CORPORATIVA NEUMANN)
+    // =========================================================================
+    function getOrCreateChart(key, domId) {
+      var container = document.getElementById(domId);
+      if (!container) return null;
+      if (!charts[key]) {
+        charts[key] = echarts.init(container);
+      }
+      return charts[key];
+    }
+
+    window.resizeAllCharts = function () {
+      Object.keys(charts).forEach(function (k) {
+        var instance = charts[k];
+        if (instance && !instance.isDisposed()) {
+          instance.resize();
+        }
+      });
+    };
+
+    function renderAllCharts() {
+      var isDark = document.documentElement.classList.contains('dark');
+      var textColor = isDark ? '#D1D5DB' : '#4B5563';
+      var mutedColor = isDark ? '#9CA3AF' : '#4B5563';
+      var splitLineColor = isDark ? '#2E3338' : '#E2E5E9';
+      var tooltipBg = isDark ? '#1C1F22' : '#FFFFFF';
+      var tooltipBorder = isDark ? '#2E3338' : '#E2E5E9';
+      var tooltipText = isDark ? '#FFFFFF' : '#14171A';
+
+      // CHART 1: Top 10 Componentes por Costo Acumulado (Naranja Industrial Neumann)
+      var compMap = {};
+      filteredData.forEach(function (r) {
+        var key = r.DESCRIPCION_COMPONENTE || 'Sin Descripción';
+        compMap[key] = (compMap[key] || 0) + r.COSTO_TOTAL;
+      });
+
+      var top10Comps = Object.keys(compMap)
+        .map(function (name) { return { name: name, total: compMap[name] }; })
+        .sort(function (a, b) { return b.total - a.total; })
+        .slice(0, 10)
+        .reverse();
+
+      var chartComp = getOrCreateChart('topComponents', 'chartTopComponents');
+      if (chartComp) {
+        chartComp.setOption({
+          backgroundColor: 'transparent',
+          tooltip: {
+            trigger: 'axis',
+            axisPointer: { type: 'shadow' },
+            backgroundColor: tooltipBg,
+            borderColor: tooltipBorder,
+            textStyle: { color: tooltipText, fontFamily: 'Inter, sans-serif', fontSize: 12 },
+            formatter: function (params) {
+              if (!params || !params.length) return '';
+              var item = params[0];
+              return '<div style="font-weight:700;margin-bottom:4px;max-width:320px;white-space:normal;">' + item.name + '</div>' +
+                '<div>Costo Acumulado: <strong>' + formatCurrency(item.value) + '</strong></div>';
+            }
+          },
+          grid: { top: 12, left: 14, right: 85, bottom: 16, containLabel: true },
+          xAxis: {
+            type: 'value',
+            splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+            axisLabel: {
+              color: mutedColor,
+              fontSize: 11,
+              fontFamily: 'JetBrains Mono, monospace',
+              formatter: function (val) { return formatCompactCurrency(val); }
+            }
+          },
+          yAxis: {
+            type: 'category',
+            data: top10Comps.map(function (c) { return c.name; }),
+            axisLine: { lineStyle: { color: splitLineColor } },
+            axisTick: { show: false },
+            axisLabel: {
+              color: textColor,
+              fontSize: 11,
+              fontWeight: 500,
+              fontFamily: 'Inter, sans-serif',
+              width: 175,
+              overflow: 'truncate'
+            }
+          },
+          series: [
+            {
+              name: 'Costo Acumulado',
+              type: 'bar',
+              barMaxWidth: 20,
+              itemStyle: {
+                borderRadius: [0, 3, 3, 0],
+                color: '#E88700'
+              },
+              label: {
+                show: true,
+                position: 'right',
+                color: textColor,
+                fontSize: 11,
+                fontWeight: 600,
+                fontFamily: 'JetBrains Mono, monospace',
+                formatter: function (p) { return formatCompactCurrency(p.value); }
+              },
+              data: top10Comps.map(function (c) { return Math.round(c.total); })
+            }
+          ]
+        }, true);
+      }
+
+      // CHART 2: Distribución del Gasto Total (Donut)
+      var sumHH = filteredData.reduce(function (acc, r) { return acc + r.COSTO_HH; }, 0);
+      var sumMat = filteredData.reduce(function (acc, r) { return acc + r.COSTO_MATERIALES; }, 0);
+      var sumIns = filteredData.reduce(function (acc, r) { return acc + r.COSTO_INSUMOS; }, 0);
+
+      var chartDonut = getOrCreateChart('donutShare', 'chartDonutShare');
+      if (chartDonut) {
+        chartDonut.setOption({
+          backgroundColor: 'transparent',
+          tooltip: {
+            trigger: 'item',
+            backgroundColor: tooltipBg,
+            borderColor: tooltipBorder,
+            textStyle: { color: tooltipText, fontFamily: 'Inter, sans-serif', fontSize: 12 },
+            formatter: function (p) {
+              var pct = String(p.percent).replace('.', ',');
+              return '<div style="font-weight:700;margin-bottom:4px;">' + p.marker + ' ' + p.name + '</div>' +
+                '<div>Monto: <strong>' + formatCurrency(p.value) + '</strong></div>' +
+                '<div>Participación: <strong>' + pct + '%</strong></div>';
+            }
+          },
+          legend: {
+            bottom: 0,
+            left: 'center',
+            icon: 'rect',
+            itemWidth: 10,
+            itemHeight: 10,
+            textStyle: { color: textColor, fontSize: 12, fontFamily: 'Inter, sans-serif' }
+          },
+          series: [
+            {
+              name: 'Distribución',
+              type: 'pie',
+              radius: ['50%', '74%'],
+              center: ['50%', '45%'],
+              avoidLabelOverlap: true,
+              itemStyle: {
+                borderRadius: 3,
+                borderColor: isDark ? '#1C1F22' : '#FFFFFF',
+                borderWidth: 2
+              },
+              label: {
+                show: true,
+                color: textColor,
+                fontSize: 11,
+                fontWeight: 600,
+                fontFamily: 'JetBrains Mono, monospace',
+                formatter: function (p) { return String(p.percent).replace('.', ',') + '%'; }
+              },
+              labelLine: { length: 12, length2: 10 },
+              data: [
+                { value: Math.round(sumHH), name: 'Horas Hombre', itemStyle: { color: '#2E7D5B' } },
+                { value: Math.round(sumMat), name: 'Materiales', itemStyle: { color: '#E88700' } },
+                { value: Math.round(sumIns), name: 'Insumos', itemStyle: { color: '#3B6E8C' } }
+              ]
+            }
+          ]
+        }, true);
+      }
+
+      // CHART 3: Top 10 Proyectos por Costo Total
+      var projectMap = {};
+      filteredData.forEach(function (r) {
+        var key = r.ID_PROYECTO || r.NOMBRE_PROYECTO || 'Sin ID';
+        var label = r.NOMBRE_PROYECTO
+          ? (r.ID_PROYECTO ? r.ID_PROYECTO + ' - ' + r.NOMBRE_PROYECTO : r.NOMBRE_PROYECTO)
+          : key;
+        if (!projectMap[key]) {
+          projectMap[key] = { id: key, label: label, hh: 0, mat: 0, ins: 0, total: 0 };
+        }
+        projectMap[key].hh += r.COSTO_HH;
+        projectMap[key].mat += r.COSTO_MATERIALES;
+        projectMap[key].ins += r.COSTO_INSUMOS;
+        projectMap[key].total += r.COSTO_TOTAL;
+      });
+
+      var top10Projects = Object.keys(projectMap)
+        .map(function (k) { return projectMap[k]; })
+        .sort(function (a, b) { return b.total - a.total; })
+        .slice(0, 10);
+
+      var chartProj = getOrCreateChart('topProjects', 'chartTopProjects');
+      if (chartProj) {
+        chartProj.setOption({
+          backgroundColor: 'transparent',
+          tooltip: {
+            trigger: 'axis',
+            axisPointer: { type: 'shadow' },
+            backgroundColor: tooltipBg,
+            borderColor: tooltipBorder,
+            textStyle: { color: tooltipText, fontFamily: 'Inter, sans-serif', fontSize: 12 },
+            formatter: function (params) {
+              if (!params || !params.length) return '';
+              var projName = params[0].axisValue;
+              var total = 0;
+              var html = '<div style="font-weight:700;margin-bottom:6px;max-width:290px;white-space:normal;">' + projName + '</div>';
+              params.forEach(function (p) {
+                total += Number(p.value) || 0;
+                html += '<div style="display:flex;justify-content:space-between;gap:16px;margin:2px 0;">' +
+                  '<span>' + p.marker + ' ' + p.seriesName + '</span>' +
+                  '<span style="font-weight:600;">' + formatCurrency(p.value) + '</span>' +
+                '</div>';
+              });
+              html += '<div style="border-top:1px solid ' + tooltipBorder + ';margin-top:6px;padding-top:4px;display:flex;justify-content:space-between;font-weight:700;">' +
+                '<span>Total Proyecto</span>' +
+                '<span>' + formatCurrency(total) + '</span>' +
+              '</div>';
+              return html;
+            }
+          },
+          legend: {
+            top: 0,
+            right: 0,
+            icon: 'rect',
+            itemWidth: 10,
+            itemHeight: 10,
+            textStyle: { color: textColor, fontSize: 12, fontFamily: 'Inter, sans-serif' }
+          },
+          grid: { top: 40, left: 14, right: 14, bottom: 26, containLabel: true },
+          xAxis: {
+            type: 'category',
+            data: top10Projects.map(function (p) { return p.label; }),
+            axisLine: { lineStyle: { color: splitLineColor } },
+            axisTick: { show: false },
+            axisLabel: {
+              color: mutedColor,
+              fontSize: 11,
+              rotate: 20,
+              interval: 0,
+              width: 115,
+              overflow: 'truncate',
+              fontFamily: 'Inter, sans-serif'
+            }
+          },
+          yAxis: {
+            type: 'value',
+            splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+            axisLabel: {
+              color: mutedColor,
+              fontSize: 11,
+              fontFamily: 'JetBrains Mono, monospace',
+              formatter: function (val) { return formatCompactCurrency(val); }
+            }
+          },
+          series: [
+            {
+              name: 'Horas Hombre (HH)',
+              type: 'bar',
+              stack: 'total',
+              barMaxWidth: 36,
+              itemStyle: { color: '#2E7D5B' },
+              data: top10Projects.map(function (p) { return Math.round(p.hh); })
+            },
+            {
+              name: 'Materiales',
+              type: 'bar',
+              stack: 'total',
+              barMaxWidth: 36,
+              itemStyle: { color: '#E88700' },
+              data: top10Projects.map(function (p) { return Math.round(p.mat); })
+            },
+            {
+              name: 'Insumos',
+              type: 'bar',
+              stack: 'total',
+              barMaxWidth: 36,
+              itemStyle: { color: '#3B6E8C', borderRadius: [3, 3, 0, 0] },
+              data: top10Projects.map(function (p) { return Math.round(p.ins); })
+            }
+          ]
+        }, true);
+      }
+
+      setTimeout(window.resizeAllCharts, 40);
+    }
+
+    // =========================================================================
+    // SECCIÓN 4: COSTOS UNITARIOS
+    // =========================================================================
+    function clearUnitKPICards(reasonText) {
+      var msg = reasonText || 'Sin datos asociados en METRICAS_PROYECTO';
+      document.getElementById('kpiUnitTotal').textContent = '—';
+      document.getElementById('kpiUnitHH').textContent = '—';
+      document.getElementById('kpiUnitMat').textContent = '—';
+      document.getElementById('kpiUnitIns').textContent = '—';
+
+      document.getElementById('kpiUnitVolLabel').textContent = msg;
+      document.getElementById('kpiUnitProjectsCount').textContent = '';
+
+      document.getElementById('kpiUnitHHSub').textContent = msg;
+      document.getElementById('kpiUnitHHShare').textContent = '';
+
+      document.getElementById('kpiUnitMatSub').textContent = msg;
+      document.getElementById('kpiUnitMatShare').textContent = '';
+
+      document.getElementById('kpiUnitInsSub').textContent = msg;
+      document.getElementById('kpiUnitInsShare').textContent = '';
+    }
+
+    function updateUnitAnalysis() {
+      var selVal = document.getElementById('filterUnitComponente').value;
+      var nombreVal = document.getElementById('filterNombreProyecto').value;
+      var proyVal = document.getElementById('filterProyecto').value;
+      var searchVal = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+      var projectNameById = {};
+      rawData.forEach(function (r) {
+        var normId = normalizeText(r.ID_PROYECTO);
+        if (normId && r.NOMBRE_PROYECTO && !projectNameById[normId]) {
+          projectNameById[normId] = r.NOMBRE_PROYECTO;
+        }
+      });
+
+      if (!selVal || rawMetrics.length === 0) {
+        unitCrossRows = [];
+        clearUnitKPICards('Sin datos en METRICAS_PROYECTO');
+        renderUnitChart([], 'Unidad');
+        renderUnitTable([]);
+        return;
+      }
+
+      var parts = selVal.split('||');
+      var targetNormComp = parts[0];
+      var targetUnit = parts[1] || 'UN';
+
+      var metricsByProject = {};
+      rawMetrics.forEach(function (m) {
+        if (normalizeText(m.DESCRIPCION_COMPONENTE) !== targetNormComp) return;
+        if ((m.UNIDAD || 'UN') !== targetUnit) return;
+
+        var normId = normalizeText(m.ID_PROYECTO);
+        var projName = projectNameById[normId] || '';
+
+        if (proyVal && m.ID_PROYECTO !== proyVal) return;
+        if (nombreVal && projName !== nombreVal) return;
+        if (searchVal) {
+          var matchId = m.ID_PROYECTO.toLowerCase().indexOf(searchVal) !== -1;
+          var matchNom = projName.toLowerCase().indexOf(searchVal) !== -1;
+          var matchCmp = m.DESCRIPCION_COMPONENTE.toLowerCase().indexOf(searchVal) !== -1;
+          if (!matchId && !matchNom && !matchCmp) return;
+        }
+
+        if (!metricsByProject[normId]) {
+          metricsByProject[normId] = {
+            idProyecto: m.ID_PROYECTO,
+            nombreProyecto: projName,
+            componenteLabel: m.DESCRIPCION_COMPONENTE.toUpperCase() + ' (' + targetUnit + ')',
+            unidad: targetUnit,
+            cantidad: 0
+          };
+        }
+        metricsByProject[normId].cantidad += m.CANTIDAD;
+      });
+
+      var matchedProjectKeys = Object.keys(metricsByProject);
+
+      if (matchedProjectKeys.length === 0) {
+        unitCrossRows = [];
+        clearUnitKPICards('Proyecto sin datos en METRICAS_PROYECTO');
+        renderUnitChart([], targetUnit);
+        renderUnitTable([]);
+        return;
+      }
+
+      var isGlobalProjectMetric = targetNormComp === 'TOTAL PROYECTO';
+
+      unitCrossRows = matchedProjectKeys.map(function (normId) {
+        var meta = metricsByProject[normId];
+        var sumHH = 0;
+        var sumMat = 0;
+        var sumIns = 0;
+        var sumTot = 0;
+
+        rawData.forEach(function (c) {
+          if (normalizeText(c.ID_PROYECTO) !== normId) return;
+          if (!isGlobalProjectMetric && normalizeText(c.DESCRIPCION_COMPONENTE) !== targetNormComp) return;
+
+          sumHH += c.COSTO_HH;
+          sumMat += c.COSTO_MATERIALES;
+          sumIns += c.COSTO_INSUMOS;
+          sumTot += c.COSTO_TOTAL;
+        });
+
+        var qty = meta.cantidad;
+        return {
+          ID_PROYECTO: meta.idProyecto,
+          NOMBRE_PROYECTO: meta.nombreProyecto || 'Sin Nombre',
+          COMPONENTE_UNIDAD: meta.componenteLabel,
+          UNIDAD: meta.unidad,
+          CANTIDAD: qty,
+          COSTO_HH: sumHH,
+          COSTO_MATERIALES: sumMat,
+          COSTO_INSUMOS: sumIns,
+          COSTO_TOTAL: sumTot,
+          UNIT_HH: qty > 0 ? sumHH / qty : 0,
+          UNIT_MAT: qty > 0 ? sumMat / qty : 0,
+          UNIT_INS: qty > 0 ? sumIns / qty : 0,
+          UNIT_TOTAL: qty > 0 ? sumTot / qty : 0
+        };
+      }).sort(function (a, b) {
+        return b.UNIT_TOTAL - a.UNIT_TOTAL;
+      });
+
+      var aggQty = 0;
+      var aggHH = 0;
+      var aggMat = 0;
+      var aggIns = 0;
+      var aggTot = 0;
+
+      unitCrossRows.forEach(function (u) {
+        aggQty += u.CANTIDAD;
+        aggHH += u.COSTO_HH;
+        aggMat += u.COSTO_MATERIALES;
+        aggIns += u.COSTO_INSUMOS;
+        aggTot += u.COSTO_TOTAL;
+      });
+
+      if (aggQty <= 0) {
+        clearUnitKPICards('Sin cantidad válida registrada');
+        renderUnitChart([], targetUnit);
+        renderUnitTable([]);
+        return;
+      }
+
+      var avgUnitTot = aggTot / aggQty;
+      var avgUnitHH = aggHH / aggQty;
+      var avgUnitMat = aggMat / aggQty;
+      var avgUnitIns = aggIns / aggQty;
+
+      var shareHH = aggTot > 0 ? (aggHH / aggTot) * 100 : 0;
+      var shareMat = aggTot > 0 ? (aggMat / aggTot) * 100 : 0;
+      var shareIns = aggTot > 0 ? (aggIns / aggTot) * 100 : 0;
+
+      document.getElementById('kpiUnitTotal').textContent = formatCurrency(avgUnitTot) + ' / ' + targetUnit;
+      document.getElementById('kpiUnitHH').textContent = formatCurrency(avgUnitHH) + ' / ' + targetUnit;
+      document.getElementById('kpiUnitMat').textContent = formatCurrency(avgUnitMat) + ' / ' + targetUnit;
+      document.getElementById('kpiUnitIns').textContent = formatCurrency(avgUnitIns) + ' / ' + targetUnit;
+
+      var projWord = unitCrossRows.length === 1 ? 'proyecto' : 'proyectos';
+      document.getElementById('kpiUnitVolLabel').textContent = 'Base: ' + formatQuantity(aggQty) + ' ' + targetUnit;
+      document.getElementById('kpiUnitProjectsCount').textContent = unitCrossRows.length + ' ' + projWord;
+
+      document.getElementById('kpiUnitHHSub').textContent = 'Participación unitaria';
+      document.getElementById('kpiUnitHHShare').textContent = formatPercent(shareHH);
+
+      document.getElementById('kpiUnitMatSub').textContent = 'Participación unitaria';
+      document.getElementById('kpiUnitMatShare').textContent = formatPercent(shareMat);
+
+      document.getElementById('kpiUnitInsSub').textContent = 'Participación unitaria';
+      document.getElementById('kpiUnitInsShare').textContent = formatPercent(shareIns);
+
+      var selectedText = document.getElementById('filterUnitComponente').selectedOptions[0].textContent;
+      document.getElementById('chartUnitTitle').textContent = 'Costo Unitario por Proyecto — ' + selectedText;
+      document.getElementById('chartUnitBadge').textContent = '$ / ' + targetUnit;
+
+      renderUnitChart(unitCrossRows, targetUnit);
+      renderUnitTable(unitCrossRows);
+    }
+
+    function renderUnitChart(rows, unitLabel) {
+      var isDark = document.documentElement.classList.contains('dark');
+      var textColor = isDark ? '#D1D5DB' : '#4B5563';
+      var mutedColor = isDark ? '#9CA3AF' : '#4B5563';
+      var splitLineColor = isDark ? '#2E3338' : '#E2E5E9';
+      var tooltipBg = isDark ? '#1C1F22' : '#FFFFFF';
+      var tooltipBorder = isDark ? '#2E3338' : '#E2E5E9';
+      var tooltipText = isDark ? '#FFFFFF' : '#14171A';
+
+      var chart = getOrCreateChart('unitCosts', 'chartUnitCosts');
+      if (!chart) return;
+
+      if (!rows || rows.length === 0) {
+        chart.setOption({
+          backgroundColor: 'transparent',
+          title: {
+            text: 'No hay métricas asociadas en METRICAS_PROYECTO para el filtro actual',
+            left: 'center',
+            top: 'middle',
+            textStyle: { color: mutedColor, fontSize: 13, fontWeight: 500, fontFamily: 'Inter, sans-serif' }
+          },
+          xAxis: { show: false },
+          yAxis: { show: false },
+          series: []
+        }, true);
+        return;
+      }
+
+      chart.setOption({
+        backgroundColor: 'transparent',
+        title: { show: false },
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          backgroundColor: tooltipBg,
+          borderColor: tooltipBorder,
+          textStyle: { color: tooltipText, fontFamily: 'Inter, sans-serif', fontSize: 12 },
+          formatter: function (params) {
+            if (!params || !params.length) return '';
+            var idx = params[0].dataIndex;
+            var item = rows[idx];
+            var html = '<div style="font-weight:700;margin-bottom:4px;">' + escapeHtml(item.ID_PROYECTO + ' - ' + item.NOMBRE_PROYECTO) + '</div>' +
+              '<div style="font-size:11px;opacity:0.85;margin-bottom:6px;">Cantidad: <strong>' + formatQuantity(item.CANTIDAD) + ' ' + escapeHtml(unitLabel) + '</strong> | Total: <strong>' + formatCurrency(item.COSTO_TOTAL) + '</strong></div>';
+            params.forEach(function (p) {
+              html += '<div style="display:flex;justify-content:space-between;gap:16px;margin:2px 0;">' +
+                '<span>' + p.marker + ' ' + p.seriesName + '</span>' +
+                '<span style="font-weight:600;">' + formatCurrency(p.value) + ' / ' + escapeHtml(unitLabel) + '</span>' +
+              '</div>';
+            });
+            html += '<div style="border-top:1px solid ' + tooltipBorder + ';margin-top:6px;padding-top:4px;display:flex;justify-content:space-between;font-weight:700;">' +
+              '<span>Costo Unitario Total</span>' +
+              '<span>' + formatCurrency(item.UNIT_TOTAL) + ' / ' + escapeHtml(unitLabel) + '</span>' +
+            '</div>';
+            return html;
+          }
+        },
+        legend: {
+          top: 0,
+          right: 0,
+          icon: 'rect',
+          itemWidth: 10,
+          itemHeight: 10,
+          textStyle: { color: textColor, fontSize: 12, fontFamily: 'Inter, sans-serif' }
+        },
+        grid: { top: 40, left: 14, right: 14, bottom: 26, containLabel: true },
+        xAxis: {
+          type: 'category',
+          show: true,
+          data: rows.map(function (r) { return r.ID_PROYECTO + ' - ' + r.NOMBRE_PROYECTO; }),
+          axisLine: { lineStyle: { color: splitLineColor } },
+          axisTick: { show: false },
+          axisLabel: {
+            color: mutedColor,
+            fontSize: 10.5,
+            rotate: 20,
+            interval: 0,
+            width: 110,
+            overflow: 'truncate',
+            fontFamily: 'Inter, sans-serif'
+          }
+        },
+        yAxis: {
+          type: 'value',
+          show: true,
+          splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+          axisLabel: {
+            color: mutedColor,
+            fontSize: 11,
+            fontFamily: 'JetBrains Mono, monospace',
+            formatter: function (val) { return formatCompactCurrency(val); }
+          }
+        },
+        series: [
+          {
+            name: 'HH / ' + unitLabel,
+            type: 'bar',
+            stack: 'unit',
+            barMaxWidth: 34,
+            itemStyle: { color: '#2E7D5B' },
+            data: rows.map(function (r) { return Math.round(r.UNIT_HH); })
+          },
+          {
+            name: 'Materiales / ' + unitLabel,
+            type: 'bar',
+            stack: 'unit',
+            barMaxWidth: 34,
+            itemStyle: { color: '#E88700' },
+            data: rows.map(function (r) { return Math.round(r.UNIT_MAT); })
+          },
+          {
+            name: 'Insumos / ' + unitLabel,
+            type: 'bar',
+            stack: 'unit',
+            barMaxWidth: 34,
+            itemStyle: { color: '#3B6E8C', borderRadius: [3, 3, 0, 0] },
+            data: rows.map(function (r) { return Math.round(r.UNIT_INS); })
+          }
+        ]
+      }, true);
+
+      setTimeout(window.resizeAllCharts, 40);
+    }
+
+    function renderUnitTable(rows) {
+      var tbody = document.getElementById('unitTableBody');
+      if (!rows || rows.length === 0) {
+        tbody.innerHTML =
+          '<tr>' +
+            '<td colspan="9" class="py-8 px-4 text-center text-xs text-[#4B5563] dark:text-[#D1D5DB]">' +
+              'No existen datos cruzados en METRICAS_PROYECTO para la selección actual.' +
+            '</td>' +
+          '</tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(function (r) {
+        return '<tr class="hover:bg-[#FFF6E8]/60 dark:hover:bg-[#E88700]/10 transition-colors">' +
+          '<td class="py-3 px-4 font-mono font-bold text-[#E88700] whitespace-nowrap">' +
+            escapeHtml(r.ID_PROYECTO) +
+          '</td>' +
+          '<td class="py-3 px-4 font-semibold whitespace-nowrap">' +
+            escapeHtml(r.NOMBRE_PROYECTO) +
+          '</td>' +
+          '<td class="py-3 px-4 font-medium text-[#4B5563] dark:text-[#D1D5DB]">' +
+            escapeHtml(r.COMPONENTE_UNIDAD) +
+          '</td>' +
+          '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap font-semibold">' +
+            formatQuantity(r.CANTIDAD) + ' ' + escapeHtml(r.UNIDAD) +
+          '</td>' +
+          '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#4B5563] dark:text-[#D1D5DB]">' +
+            formatCurrency(r.COSTO_TOTAL) +
+          '</td>' +
+          '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#2E7D5B]">' +
+            formatCurrency(r.UNIT_HH) +
+          '</td>' +
+          '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">' +
+            formatCurrency(r.UNIT_MAT) +
+          '</td>' +
+          '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#3B6E8C]">' +
+            formatCurrency(r.UNIT_INS) +
+          '</td>' +
+          '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap font-bold text-[#E88700]">' +
+            formatCurrency(r.UNIT_TOTAL) + ' / ' + escapeHtml(r.UNIDAD) +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function exportUnitCSV() {
+      if (!unitCrossRows.length) {
+        alert('No hay datos de costos unitarios para exportar en la selección actual.');
+        return;
+      }
+
+      var headers = ['ID_PROYECTO', 'NOMBRE_PROYECTO', 'COMPONENTE_UNIDAD', 'UNIDAD', 'CANTIDAD', 'COSTO_TOTAL', 'UNITARIO_HH', 'UNITARIO_MATERIALES', 'UNITARIO_INSUMOS', 'COSTO_UNITARIO_TOTAL'];
+      var csvRows = [headers.join(';')];
+
+      unitCrossRows.forEach(function (r) {
+        csvRows.push([
+          '"' + String(r.ID_PROYECTO).replace(/"/g, '""') + '"',
+          '"' + String(r.NOMBRE_PROYECTO).replace(/"/g, '""') + '"',
+          '"' + String(r.COMPONENTE_UNIDAD).replace(/"/g, '""') + '"',
+          '"' + String(r.UNIDAD).replace(/"/g, '""') + '"',
+          r.CANTIDAD,
+          Math.round(r.COSTO_TOTAL),
+          Math.round(r.UNIT_HH),
+          Math.round(r.UNIT_MAT),
+          Math.round(r.UNIT_INS),
+          Math.round(r.UNIT_TOTAL)
+        ].join(';'));
+      });
+
+      downloadCSVBlob(csvRows, 'Costos_Unitarios_Proyectos');
+    }
+
+    // =========================================================================
+    // SECCIÓN 5: DETALLE CONSOLIDADO
+    // =========================================================================
+    function renderTable() {
+      var tbody = document.getElementById('tableBody');
+      var tfoot = document.getElementById('tableFoot');
+      var totalRows = filteredData.length;
+      var effectivePageSize = isPrintModeActive ? Math.max(totalRows, 1) : pageSize;
+      var totalPages = Math.max(1, Math.ceil(totalRows / effectivePageSize));
+
+      if (currentPage > totalPages) currentPage = totalPages;
+      var startIdx = isPrintModeActive ? 0 : (currentPage - 1) * effectivePageSize;
+      var endIdx = isPrintModeActive ? totalRows : Math.min(startIdx + effectivePageSize, totalRows);
+      var pageRows = filteredData.slice(startIdx, endIdx);
+
+      if (totalRows === 0) {
+        tbody.innerHTML =
+          '<tr>' +
+            '<td colspan="7" class="py-10 px-4 text-center text-xs text-[#4B5563] dark:text-[#D1D5DB]">' +
+              'No se encontraron registros con los filtros aplicados.' +
+            '</td>' +
+          '</tr>';
+        tfoot.innerHTML = '';
+      } else {
+        tbody.innerHTML = pageRows
+          .map(function (r) {
+            return '<tr class="hover:bg-[#FFF6E8]/60 dark:hover:bg-[#E88700]/10 transition-colors">' +
+              '<td class="py-3 px-4 font-mono font-bold text-[#E88700] whitespace-nowrap">' + escapeHtml(r.ID_PROYECTO) + '</td>' +
+              '<td class="py-3 px-4 font-semibold whitespace-nowrap">' + escapeHtml(r.NOMBRE_PROYECTO) + '</td>' +
+              '<td class="py-3 px-4 font-medium text-[#4B5563] dark:text-[#D1D5DB]">' + escapeHtml(r.DESCRIPCION_COMPONENTE) + '</td>' +
+              '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#2E7D5B]">' + formatCurrency(r.COSTO_HH) + '</td>' +
+              '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">' + formatCurrency(r.COSTO_MATERIALES) + '</td>' +
+              '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#3B6E8C]">' + formatCurrency(r.COSTO_INSUMOS) + '</td>' +
+              '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap font-bold">' + formatCurrency(r.COSTO_TOTAL) + '</td>' +
+            '</tr>';
+          })
+          .join('');
+
+        var totHH = filteredData.reduce(function (a, r) { return a + r.COSTO_HH; }, 0);
+        var totMat = filteredData.reduce(function (a, r) { return a + r.COSTO_MATERIALES; }, 0);
+        var totIns = filteredData.reduce(function (a, r) { return a + r.COSTO_INSUMOS; }, 0);
+        var totAll = filteredData.reduce(function (a, r) { return a + r.COSTO_TOTAL; }, 0);
+
+        tfoot.innerHTML =
+          '<tr>' +
+            '<td colspan="3" class="py-3.5 px-4 text-[11px] uppercase tracking-wider">' +
+              'Total Consolidado (' + totalRows + ' registros)' +
+            '</td>' +
+            '<td class="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#2E7D5B]">' + formatCurrency(totHH) + '</td>' +
+            '<td class="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">' + formatCurrency(totMat) + '</td>' +
+            '<td class="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#3B6E8C]">' + formatCurrency(totIns) + '</td>' +
+            '<td class="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#E88700]">' + formatCurrency(totAll) + '</td>' +
+          '</tr>';
+      }
+
+      var showFrom = totalRows === 0 ? 0 : startIdx + 1;
+      document.getElementById('paginationInfo').textContent = 'Mostrando ' + showFrom + ' - ' + endIdx + ' de ' + totalRows + ' registros';
+      document.getElementById('pageIndicator').textContent = 'Página ' + currentPage + ' de ' + totalPages;
+      document.getElementById('btnPrevPage').disabled = currentPage <= 1;
+      document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      renderTable();
+    }
+
+    function exportCSV() {
+      if (!filteredData.length) {
+        alert('No hay datos filtrados para exportar.');
+        return;
+      }
+
+      var headers = ['ID_PROYECTO', 'NOMBRE_PROYECTO', 'DESCRIPCION_COMPONENTE', 'COSTO_HH', 'COSTO_MATERIALES', 'COSTO_INSUMOS', 'COSTO_TOTAL'];
+      var csvRows = [headers.join(';')];
+
+      filteredData.forEach(function (r) {
+        csvRows.push([
+          '"' + String(r.ID_PROYECTO).replace(/"/g, '""') + '"',
+          '"' + String(r.NOMBRE_PROYECTO).replace(/"/g, '""') + '"',
+          '"' + String(r.DESCRIPCION_COMPONENTE).replace(/"/g, '""') + '"',
+          Math.round(r.COSTO_HH),
+          Math.round(r.COSTO_MATERIALES),
+          Math.round(r.COSTO_INSUMOS),
+          Math.round(r.COSTO_TOTAL)
+        ].join(';'));
+      });
+
+      downloadCSVBlob(csvRows, 'Control_Costos_Proyectos');
+    }
+
+    // =========================================================================
+    // VISTA B: FLUJO MENSUAL WBS + INDIRECTOS (100% DEL PROYECTO)
+    // =========================================================================
+    function populateFlujoControls() {
+      var selProj = document.getElementById('flujoProyectoSelect');
+      var prevProj = selProj.value;
+
+      var projectNames = {};
+      rawData.forEach(function (r) {
+        if (r.ID_PROYECTO && r.NOMBRE_PROYECTO && !projectNames[r.ID_PROYECTO]) {
+          projectNames[r.ID_PROYECTO] = r.NOMBRE_PROYECTO;
+        }
+      });
+
+      var projIdsMap = {};
+      rawFlujoMensual.forEach(function (f) {
+        if (f.ID_PROYECTO) projIdsMap[f.ID_PROYECTO] = true;
+      });
+      rawData.forEach(function (r) {
+        if (r.ID_PROYECTO) projIdsMap[r.ID_PROYECTO] = true;
+      });
+
+      var projIds = Object.keys(projIdsMap).sort(function (a, b) {
+        return a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' });
+      });
+
+      if (projIds.length === 0) {
+        selProj.innerHTML = '<option value="">Sin proyectos disponibles</option>';
+        return;
+      }
+
+      selProj.innerHTML = projIds.map(function (id) {
+        var label = projectNames[id] ? (id + ' — ' + projectNames[id]) : id;
+        return '<option value="' + escapeHtml(id) + '">' + escapeHtml(label) + '</option>';
+      }).join('');
+
+      if (projIdsMap[prevProj]) {
+        selProj.value = prevProj;
+      } else {
+        var firstWithFlujo = projIds.find(function (id) {
+          return rawFlujoMensual.some(function (f) { return f.ID_PROYECTO === id; });
+        });
+        selProj.value = firstWithFlujo || projIds[0];
+      }
+
+      populateFlujoMonthsForProject();
+    }
+
+    function populateFlujoMonthsForProject() {
+      var selectedProj = document.getElementById('flujoProyectoSelect').value;
+      var selMes = document.getElementById('flujoMesSelect');
+      var prevMes = selMes.value;
+
+      var monthsMap = {};
+      rawFlujoMensual.forEach(function (f) {
+        if (f.ID_PROYECTO !== selectedProj) return;
+        if (!monthsMap[f.MES_KEY]) {
+          monthsMap[f.MES_KEY] = f.MES_LABEL;
+        }
+      });
+
+      var sortedMonthKeys = Object.keys(monthsMap).sort();
+
+      if (sortedMonthKeys.length === 0) {
+        selMes.innerHTML = '<option value="ALL">Sin movimientos mensuales registrados</option>';
+        return;
+      }
+
+      var optionsHtml = sortedMonthKeys.map(function (mk) {
+        return '<option value="' + escapeHtml(mk) + '">' + escapeHtml(monthsMap[mk]) + '</option>';
+      }).join('');
+      optionsHtml += '<option value="ALL">Todos los Meses (Matriz Horizontal)</option>';
+
+      selMes.innerHTML = optionsHtml;
+
+      if (prevMes === 'ALL' || monthsMap[prevMes]) {
+        selMes.value = prevMes;
+      } else {
+        var validMonths = sortedMonthKeys.filter(function (k) { return k !== '9999-99'; });
+        selMes.value = validMonths.length > 0 ? validMonths[validMonths.length - 1] : sortedMonthKeys[0];
+      }
+    }
+
+    function matchFlujoEntryToWbsKey(entry) {
+      var code = String(entry.ID_COMPONENTE || '').trim();
+      var normComp = normalizeText(entry.COMPONENTE);
+      var normEq = normalizeText(entry.EQUIPO);
+
+      if (code) {
+        for (var i = 0; i < WBS_TEMPLATE.length; i++) {
+          if (WBS_TEMPLATE[i].type === 'item' && WBS_TEMPLATE[i].code === code) {
+            return WBS_TEMPLATE[i].key;
+          }
+        }
+      }
+
+      if (normComp) {
+        for (var j = 0; j < WBS_TEMPLATE.length; j++) {
+          var item = WBS_TEMPLATE[j];
+          if (item.type !== 'item') continue;
+          if (normalizeText(item.label) === normComp) return item.key;
+          if (item.aliases && item.aliases.indexOf(normComp) !== -1) return item.key;
+        }
+      }
+
+      if (normEq.indexOf('PLANTA TERMICA') !== -1 || normComp.indexOf('PLANTA TERMICA') !== -1 || normComp.indexOf('CALDERA') !== -1) {
+        return 'PLANTA_TERMICA';
+      }
+
+      return null;
+    }
+
+    function renderFlujoView() {
+      var selectedProj = document.getElementById('flujoProyectoSelect').value;
+      var selectedMes = document.getElementById('flujoMesSelect').value;
+      var scale = document.getElementById('flujoScaleSelect').value;
+      var zeroMode = document.getElementById('flujoZeroSelect').value;
+
+      var projEntries = rawFlujoMensual.filter(function (f) {
+        return f.ID_PROYECTO === selectedProj;
+      });
+
+      var monthsMap = {};
+      projEntries.forEach(function (f) {
+        monthsMap[f.MES_KEY] = f.MES_LABEL;
+      });
+      var monthKeys = Object.keys(monthsMap).sort();
+
+      // 1. Inicializar filas estándar WBS (SECADORES..PLANTA TERMICA)
+      var rowDataMap = {};
+      WBS_TEMPLATE.forEach(function (w) {
+        rowDataMap[w.key] = {
+          meta: w,
+          byMonth: {},
+          acumMatIns: 0,
+          acumMod: 0
+        };
+      });
+
+      // 2. Acumular dinámicamente todos los componentes transversales / indirectos
+      var extraItemsMap = {};
+
+      projEntries.forEach(function (e) {
+        var matInsVal = (e.MAT || 0) + (e.INS || 0);
+        var modVal = e.HH || 0;
+        var wbsKey = matchFlujoEntryToWbsKey(e);
+
+        if (wbsKey && rowDataMap[wbsKey]) {
+          var target = rowDataMap[wbsKey];
+          if (!target.byMonth[e.MES_KEY]) {
+            target.byMonth[e.MES_KEY] = { matIns: 0, mod: 0 };
+          }
+          target.byMonth[e.MES_KEY].matIns += matInsVal;
+          target.byMonth[e.MES_KEY].mod += modVal;
+          target.acumMatIns += matInsVal;
+          target.acumMod += modVal;
+        } else {
+          var rawLabel = e.COMPONENTE || e.EQUIPO || 'GASTOS GENERALES / INSUMOS TALLER';
+          var normLabel = normalizeText(rawLabel);
+          var rawCode = String(e.ID_COMPONENTE || '').trim();
+          var extraKey = (rawCode ? rawCode + '||' : '') + normLabel;
+
+          if (!extraItemsMap[extraKey]) {
+            extraItemsMap[extraKey] = {
+              meta: {
+                key: 'EXTRA_' + extraKey,
+                type: 'item',
+                isStandardWbs: false,
+                group: 'GRP_EXTRA',
+                code: rawCode || '—',
+                label: rawLabel.toUpperCase()
+              },
+              byMonth: {},
+              acumMatIns: 0,
+              acumMod: 0
+            };
+          }
+          var exTarget = extraItemsMap[extraKey];
+          if (!exTarget.byMonth[e.MES_KEY]) {
+            exTarget.byMonth[e.MES_KEY] = { matIns: 0, mod: 0 };
+          }
+          exTarget.byMonth[e.MES_KEY].matIns += matInsVal;
+          exTarget.byMonth[e.MES_KEY].mod += modVal;
+          exTarget.acumMatIns += matInsVal;
+          exTarget.acumMod += modVal;
+        }
+      });
+
+      // 3. Subtotales por grupo WBS estándar
+      var groupKeys = ['GRP_1', 'GRP_2', 'GRP_3', 'GRP_6', 'GRP_8'];
+      groupKeys.forEach(function (gk) {
+        var gTarget = rowDataMap[gk];
+        WBS_TEMPLATE.forEach(function (w) {
+          if (w.type === 'item' && w.group === gk) {
+            var child = rowDataMap[w.key];
+            gTarget.acumMatIns += child.acumMatIns;
+            gTarget.acumMod += child.acumMod;
+            monthKeys.forEach(function (mk) {
+              var cm = child.byMonth[mk] || { matIns: 0, mod: 0 };
+              if (!gTarget.byMonth[mk]) gTarget.byMonth[mk] = { matIns: 0, mod: 0 };
+              gTarget.byMonth[mk].matIns += cm.matIns;
+              gTarget.byMonth[mk].mod += cm.mod;
+            });
+          }
+        });
+      });
+
+      // 4. Total SECADORES
+      var secTarget = rowDataMap['SECADORES'];
+      groupKeys.forEach(function (gk) {
+        var gChild = rowDataMap[gk];
+        secTarget.acumMatIns += gChild.acumMatIns;
+        secTarget.acumMod += gChild.acumMod;
+        monthKeys.forEach(function (mk) {
+          var gm = gChild.byMonth[mk] || { matIns: 0, mod: 0 };
+          if (!secTarget.byMonth[mk]) secTarget.byMonth[mk] = { matIns: 0, mod: 0 };
+          secTarget.byMonth[mk].matIns += gm.matIns;
+          secTarget.byMonth[mk].mod += gm.mod;
+        });
+      });
+
+      // 5. Construir grupo "9 OTROS COSTOS / GASTOS GENERALES E INDIRECTOS"
+      var extraItemsList = Object.keys(extraItemsMap)
+        .map(function (k) { return extraItemsMap[k]; })
+        .sort(function (a, b) {
+          return (b.acumMatIns + b.acumMod) - (a.acumMatIns + a.acumMod);
+        });
+
+      var extraGroupRow = {
+        meta: {
+          key: 'GRP_EXTRA',
+          type: 'group',
+          isStandardWbs: false,
+          code: '9',
+          label: 'OTROS COSTOS / GASTOS GENERALES E INDIRECTOS'
+        },
+        byMonth: {},
+        acumMatIns: 0,
+        acumMod: 0
+      };
+
+      extraItemsList.forEach(function (ex) {
+        extraGroupRow.acumMatIns += ex.acumMatIns;
+        extraGroupRow.acumMod += ex.acumMod;
+        monthKeys.forEach(function (mk) {
+          var em = ex.byMonth[mk] || { matIns: 0, mod: 0 };
+          if (!extraGroupRow.byMonth[mk]) extraGroupRow.byMonth[mk] = { matIns: 0, mod: 0 };
+          extraGroupRow.byMonth[mk].matIns += em.matIns;
+          extraGroupRow.byMonth[mk].mod += em.mod;
+        });
+      });
+
+      // 6. Fila Total General del Proyecto
+      var plantaRow = rowDataMap['PLANTA_TERMICA'];
+      var grandTotalRow = {
+        meta: {
+          key: 'TOTAL_PROYECTO',
+          type: 'grand_total',
+          isStandardWbs: false,
+          code: 'Σ',
+          label: 'TOTAL GENERAL PROYECTO (100% REAL)'
+        },
+        byMonth: {},
+        acumMatIns: secTarget.acumMatIns + plantaRow.acumMatIns + extraGroupRow.acumMatIns,
+        acumMod: secTarget.acumMod + plantaRow.acumMod + extraGroupRow.acumMod
+      };
+
+      monthKeys.forEach(function (mk) {
+        var s = secTarget.byMonth[mk] || { matIns: 0, mod: 0 };
+        var p = plantaRow.byMonth[mk] || { matIns: 0, mod: 0 };
+        var x = extraGroupRow.byMonth[mk] || { matIns: 0, mod: 0 };
+        grandTotalRow.byMonth[mk] = {
+          matIns: s.matIns + p.matIns + x.matIns,
+          mod: s.mod + p.mod + x.mod
+        };
+      });
+
+      var finalRows = WBS_TEMPLATE.map(function (w) {
+        return rowDataMap[w.key];
+      });
+
+      if (extraItemsList.length > 0) {
+        finalRows.push(extraGroupRow);
+        extraItemsList.forEach(function (ex) {
+          finalRows.push(ex);
+        });
+      }
+      finalRows.push(grandTotalRow);
+
+      currentFlujoComputedRows = finalRows;
+
+      // 7. Actualizar tarjetas KPI superiores
+      var activeMesKey = (selectedMes && selectedMes !== 'ALL') ? selectedMes : (monthKeys[monthKeys.length - 1] || '');
+      var activeMesLabel = (activeMesKey && monthsMap[activeMesKey]) ? monthsMap[activeMesKey] : 'Período';
+
+      var mesTotalCell = (activeMesKey && grandTotalRow.byMonth[activeMesKey]) ? grandTotalRow.byMonth[activeMesKey] : { matIns: 0, mod: 0 };
+      var totMesMat = mesTotalCell.matIns;
+      var totMesMod = mesTotalCell.mod;
+      var totMesAll = totMesMat + totMesMod;
+
+      var totAcumMat = grandTotalRow.acumMatIns;
+      var totAcumMod = grandTotalRow.acumMod;
+      var totAcumAll = totAcumMat + totAcumMod;
+
+      document.getElementById('flujoKpiMatLabel').textContent = 'Mat. e Insumos (' + activeMesLabel + ')';
+      document.getElementById('flujoKpiMatVal').textContent = formatMM(totMesMat, 'zero') + ' MM$';
+      document.getElementById('flujoKpiMatExact').textContent = formatCurrency(totMesMat);
+
+      document.getElementById('flujoKpiModLabel').textContent = 'MOD / HH (' + activeMesLabel + ')';
+      document.getElementById('flujoKpiModVal').textContent = formatMM(totMesMod, 'zero') + ' MM$';
+      document.getElementById('flujoKpiModExact').textContent = formatCurrency(totMesMod);
+
+      document.getElementById('flujoKpiTotLabel').textContent = 'Gasto Total (' + activeMesLabel + ')';
+      document.getElementById('flujoKpiTotVal').textContent = formatMM(totMesAll, 'zero') + ' MM$';
+      document.getElementById('flujoKpiTotExact').textContent = formatCurrency(totMesAll);
+
+      document.getElementById('flujoKpiAcumVal').textContent = formatMM(totAcumAll, 'zero') + ' MM$';
+      document.getElementById('flujoKpiAcumMat').textContent = 'Mat+Ins: ' + formatMM(totAcumMat, 'zero');
+      document.getElementById('flujoKpiAcumMod').textContent = 'MOD: ' + formatMM(totAcumMod, 'zero');
+
+      var projSelEl = document.getElementById('flujoProyectoSelect');
+      var projLabel = projSelEl.selectedOptions[0] ? projSelEl.selectedOptions[0].textContent : selectedProj;
+
+      var thead = document.getElementById('flujoTableHead');
+      var tbody = document.getElementById('flujoTableBody');
+      var unitSuffix = scale === 'MM' ? ' (MM$)' : ' ($)';
+
+      if (selectedMes === 'ALL' && monthKeys.length > 0) {
+        document.getElementById('flujoTableHeaderTitle').textContent = 'Matriz Completa de Flujo Mensual — ' + projLabel;
+
+        var topHdr = '<tr class="bg-[#F4F5F7] dark:bg-[#0D0D0D] text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] border-b border-[#E2E5E9] dark:border-[#2E3338]">' +
+          '<th rowspan="2" class="py-2.5 px-3 sticky left-0 z-10 bg-[#F4F5F7] dark:bg-[#0D0D0D]">WBS</th>' +
+          '<th rowspan="2" class="py-2.5 px-3 sticky left-12 z-10 bg-[#F4F5F7] dark:bg-[#0D0D0D] min-w-[230px]">Componente</th>';
+
+        monthKeys.forEach(function (mk) {
+          topHdr += '<th colspan="2" class="py-2 px-3 text-center border-l border-[#E2E5E9] dark:border-[#2E3338]">' +
+            '<div class="flex items-center justify-center gap-1.5">' +
+              '<span class="font-mono text-[#14171A] dark:text-white">' + escapeHtml(monthsMap[mk]) + '</span>' +
+              '<button type="button" onclick="copySpecificMonthColumn(\'' + escapeHtml(mk) + '\', \'matIns\', false, false)" class="no-print px-1.5 py-0.5 text-[10px] rounded-[3px] bg-[#E88700]/20 text-[#E88700] hover:bg-[#E88700]/30" title="Copiar Mat. e insumos WBS de ' + escapeHtml(monthsMap[mk]) + '">Mat</button>' +
+              '<button type="button" onclick="copySpecificMonthColumn(\'' + escapeHtml(mk) + '\', \'mod\', false, false)" class="no-print px-1.5 py-0.5 text-[10px] rounded-[3px] bg-[#2E7D5B]/20 text-[#2E7D5B] hover:bg-[#2E7D5B]/30" title="Copiar MOD WBS de ' + escapeHtml(monthsMap[mk]) + '">MOD</button>' +
+            '</div>' +
+          '</th>';
+        });
+
+        topHdr += '<th colspan="2" class="py-2 px-3 text-center border-l-2 border-[#E88700]/50 text-[#E88700]">COSTO REAL TOTAL</th></tr>';
+
+        var subHdr = '<tr class="bg-[#F4F5F7] dark:bg-[#0D0D0D] text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] border-b border-[#E2E5E9] dark:border-[#2E3338]">';
+        monthKeys.forEach(function () {
+          subHdr += '<th class="py-2 px-2.5 text-right border-l border-[#E2E5E9] dark:border-[#2E3338] whitespace-nowrap">Mat. e ins.</th>' +
+                    '<th class="py-2 px-2.5 text-right whitespace-nowrap">MOD</th>';
+        });
+        subHdr += '<th class="py-2 px-2.5 text-right border-l-2 border-[#E88700]/50 whitespace-nowrap">Mat. e ins.</th>' +
+                  '<th class="py-2 px-2.5 text-right whitespace-nowrap">MOD</th></tr>';
+
+        thead.innerHTML = topHdr + subHdr;
+
+        tbody.innerHTML = currentFlujoComputedRows.map(function (rowObj) {
+          var m = rowObj.meta;
+          var trClass = getWbsRowClass(m.type);
+          var padClass = m.type === 'item' ? 'pl-8' : (m.type === 'group' ? 'pl-4' : 'pl-3');
+
+          var cellsHtml = '<td class="py-2 px-3 font-mono text-xs font-bold sticky left-0 z-10 bg-inherit whitespace-nowrap">' + escapeHtml(m.code) + '</td>' +
+            '<td class="py-2 px-3 ' + padClass + ' sticky left-12 z-10 bg-inherit whitespace-nowrap">' + escapeHtml(m.label) + '</td>';
+
+          monthKeys.forEach(function (mk) {
+            var cell = rowObj.byMonth[mk] || { matIns: 0, mod: 0 };
+            cellsHtml += '<td class="py-2 px-2.5 text-right font-mono tabular-nums border-l border-[#E2E5E9] dark:border-[#2E3338] whitespace-nowrap">' +
+              formatFlujoCell(cell.matIns, scale, zeroMode) +
+            '</td>' +
+            '<td class="py-2 px-2.5 text-right font-mono tabular-nums whitespace-nowrap">' +
+              formatFlujoCell(cell.mod, scale, zeroMode) +
+            '</td>';
+          });
+
+          cellsHtml += '<td class="py-2 px-2.5 text-right font-mono tabular-nums font-bold border-l-2 border-[#E88700]/40 whitespace-nowrap">' +
+            formatFlujoCell(rowObj.acumMatIns, scale, zeroMode) +
+          '</td>' +
+          '<td class="py-2 px-2.5 text-right font-mono tabular-nums font-bold whitespace-nowrap">' +
+            formatFlujoCell(rowObj.acumMod, scale, zeroMode) +
+          '</td>';
+
+          return '<tr class="' + trClass + '">' + cellsHtml + '</tr>';
+        }).join('');
+
+      } else {
+        document.getElementById('flujoTableHeaderTitle').textContent = 'Flujo Mensual ' + activeMesLabel + ' — ' + projLabel;
+
+        thead.innerHTML =
+          '<tr class="bg-[#F4F5F7] dark:bg-[#0D0D0D] text-[10px] font-bold uppercase tracking-[0.12em] text-[#4B5563] dark:text-[#D1D5DB] border-b border-[#E2E5E9] dark:border-[#2E3338]">' +
+            '<th class="py-3 px-4 w-20">WBS</th>' +
+            '<th class="py-3 px-4 min-w-[260px]">Componente</th>' +
+            '<th class="py-3 px-4 text-right text-[#E88700] whitespace-nowrap">Mat. e insumos' + unitSuffix + '</th>' +
+            '<th class="py-3 px-4 text-right text-[#2E7D5B] whitespace-nowrap">MOD' + unitSuffix + '</th>' +
+            '<th class="py-3 px-4 text-right whitespace-nowrap">Total Mes' + unitSuffix + '</th>' +
+            '<th class="py-3 px-4 text-right border-l-2 border-[#E88700]/40 text-[#3B6E8C] whitespace-nowrap">Acum. Mat. e ins.' + unitSuffix + '</th>' +
+            '<th class="py-3 px-4 text-right text-[#3B6E8C] whitespace-nowrap">Acum. MOD' + unitSuffix + '</th>' +
+            '<th class="no-print py-3 px-3 text-center whitespace-nowrap">Copiar Grupo</th>' +
+          '</tr>';
+
+        tbody.innerHTML = currentFlujoComputedRows.map(function (rowObj) {
+          var m = rowObj.meta;
+          var cell = (activeMesKey && rowObj.byMonth[activeMesKey]) ? rowObj.byMonth[activeMesKey] : { matIns: 0, mod: 0 };
+          var totMes = cell.matIns + cell.mod;
+          var trClass = getWbsRowClass(m.type);
+          var padClass = m.type === 'item' ? 'pl-9' : (m.type === 'group' ? 'pl-4' : 'pl-3');
+
+          var groupActionHtml = '';
+          if (m.type === 'group') {
+            groupActionHtml =
+              '<div class="inline-flex items-center gap-1">' +
+                '<button type="button" onclick="copyGroupItems(\'' + m.key + '\', \'matIns\')" class="px-2 py-0.5 text-[10px] font-bold rounded-[3px] bg-[#E88700]/20 text-[#E88700] hover:bg-[#E88700]/35" title="Copiar ítems de ' + escapeHtml(m.label) + ' (Mat. e insumos)">Mat</button>' +
+                '<button type="button" onclick="copyGroupItems(\'' + m.key + '\', \'mod\')" class="px-2 py-0.5 text-[10px] font-bold rounded-[3px] bg-[#2E7D5B]/20 text-[#2E7D5B] hover:bg-[#2E7D5B]/35" title="Copiar ítems de ' + escapeHtml(m.label) + ' (MOD)">MOD</button>' +
+              '</div>';
+          }
+
+          return '<tr class="' + trClass + '">' +
+            '<td class="py-2.5 px-4 font-mono text-xs font-bold whitespace-nowrap">' + escapeHtml(m.code) + '</td>' +
+            '<td class="py-2.5 px-4 ' + padClass + ' whitespace-nowrap">' + escapeHtml(m.label) + '</td>' +
+            '<td class="py-2.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">' + formatFlujoCell(cell.matIns, scale, zeroMode) + '</td>' +
+            '<td class="py-2.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">' + formatFlujoCell(cell.mod, scale, zeroMode) + '</td>' +
+            '<td class="py-2.5 px-4 text-right font-mono tabular-nums whitespace-nowrap font-semibold">' + formatFlujoCell(totMes, scale, zeroMode) + '</td>' +
+            '<td class="py-2.5 px-4 text-right font-mono tabular-nums whitespace-nowrap border-l-2 border-[#E88700]/40">' + formatFlujoCell(rowObj.acumMatIns, scale, zeroMode) + '</td>' +
+            '<td class="py-2.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">' + formatFlujoCell(rowObj.acumMod, scale, zeroMode) + '</td>' +
+            '<td class="no-print py-2 px-3 text-center whitespace-nowrap">' + groupActionHtml + '</td>' +
+          '</tr>';
+        }).join('');
+      }
+    }
+
+    function getWbsRowClass(rowType) {
+      if (rowType === 'grand_total') {
+        return 'bg-[#FFF6E8] dark:bg-[#2B2012] font-bold text-[#14171A] dark:text-white border-t-2 border-[#E88700]';
+      }
+      if (rowType === 'root' || rowType === 'planta') {
+        return 'bg-[#F4F5F7] dark:bg-[#24282C] font-bold text-[#14171A] dark:text-white';
+      }
+      if (rowType === 'group') {
+        return 'bg-[#FAFAFB] dark:bg-[#171A1D] font-bold text-[#14171A] dark:text-[#D1D5DB]';
+      }
+      return 'bg-[#FFFFFF] dark:bg-[#1C1F22] hover:bg-[#FFF6E8]/60 dark:hover:bg-[#E88700]/10 text-[#4B5563] dark:text-[#D1D5DB]';
+    }
+
+    function getActiveMesKeyForFlujo() {
+      var selectedMes = document.getElementById('flujoMesSelect').value;
+      if (selectedMes && selectedMes !== 'ALL') return selectedMes;
+      var sel = document.getElementById('flujoMesSelect');
+      for (var i = sel.options.length - 1; i >= 0; i--) {
+        if (sel.options[i].value && sel.options[i].value !== 'ALL') {
+          return sel.options[i].value;
+        }
+      }
+      return '';
+    }
+
+    function copyFlujoColumn(metricType, includeSubtotals, includeIndirects) {
+      var mesKey = getActiveMesKeyForFlujo();
+      if (!mesKey || !currentFlujoComputedRows.length) {
+        alert('No hay datos mensuales disponibles para copiar.');
+        return;
+      }
+      copySpecificMonthColumn(mesKey, metricType, includeSubtotals, includeIndirects);
+    }
+
+    function copySpecificMonthColumn(mesKey, metricType, includeSubtotals, includeIndirects) {
+      var scale = document.getElementById('flujoScaleSelect').value;
+      var zeroMode = document.getElementById('flujoZeroSelect').value;
+      var withSubtotals = includeSubtotals === true;
+      var withIndirects = includeIndirects === true;
+
+      var targetRows = currentFlujoComputedRows.filter(function (rowObj) {
+        if (!withIndirects) {
+          return rowObj.meta.isStandardWbs === true;
+        }
+        return true;
+      });
+
+      var lines = targetRows.map(function (rowObj) {
+        var t = rowObj.meta.type;
+        if (!withSubtotals && (t === 'root' || t === 'group' || t === 'grand_total')) {
+          return '';
+        }
+        var cell = rowObj.byMonth[mesKey] || { matIns: 0, mod: 0 };
+        var val = metricType === 'mod' ? cell.mod : cell.matIns;
+        return formatFlujoCell(val, scale, zeroMode);
+      });
+
+      var colName = metricType === 'mod' ? 'MOD' : 'Mat. e insumos';
+      var modeText = withIndirects ? 'todo incluido' : 'bloque WBS estándar';
+      copyTextToClipboard(lines.join('\n'), 'Columna ' + colName + ' (' + modeText + ') copiada');
+    }
+
+    function copyGroupItems(groupKey, metricType) {
+      var mesKey = getActiveMesKeyForFlujo();
+      var scale = document.getElementById('flujoScaleSelect').value;
+      var zeroMode = document.getElementById('flujoZeroSelect').value;
+
+      var lines = [];
+      currentFlujoComputedRows.forEach(function (rowObj) {
+        if (rowObj.meta.type === 'item' && rowObj.meta.group === groupKey) {
+          var cell = rowObj.byMonth[mesKey] || { matIns: 0, mod: 0 };
+          var val = metricType === 'mod' ? cell.mod : cell.matIns;
+          lines.push(formatFlujoCell(val, scale, zeroMode));
+        }
+      });
+
+      var colName = metricType === 'mod' ? 'MOD' : 'Mat. e insumos';
+      copyTextToClipboard(lines.join('\n'), 'Bloque ' + groupKey.replace('GRP_', 'Grupo ') + ' (' + colName + ') copiado');
+    }
+
+    function exportFlujoCSV() {
+      if (!currentFlujoComputedRows.length) {
+        alert('No hay datos de flujo mensual para exportar.');
+        return;
+      }
+
+      var selectedProj = document.getElementById('flujoProyectoSelect').value;
+      var scale = document.getElementById('flujoScaleSelect').value;
+      var mesKey = getActiveMesKeyForFlujo();
+
+      var headers = ['WBS', 'COMPONENTE', 'MAT_E_INSUMOS_MES', 'MOD_MES', 'ACUMULADO_MAT_E_INSUMOS', 'ACUMULADO_MOD'];
+      var csvRows = [headers.join(';')];
+
+      currentFlujoComputedRows.forEach(function (rowObj) {
+        var cell = (mesKey && rowObj.byMonth[mesKey]) ? rowObj.byMonth[mesKey] : { matIns: 0, mod: 0 };
+        csvRows.push([
+          '"' + String(rowObj.meta.code).replace(/"/g, '""') + '"',
+          '"' + String(rowObj.meta.label).replace(/"/g, '""') + '"',
+          formatFlujoCell(cell.matIns, scale, 'zero'),
+          formatFlujoCell(cell.mod, scale, 'zero'),
+          formatFlujoCell(rowObj.acumMatIns, scale, 'zero'),
+          formatFlujoCell(rowObj.acumMod, scale, 'zero')
+        ].join(';'));
+      });
+
+      downloadCSVBlob(csvRows, 'Flujo_Mensual_Proy_' + selectedProj);
+    }
+
+    function downloadCSVBlob(csvRowsArray, prefix) {
+      var blob = new Blob(['\uFEFF' + csvRowsArray.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      var dateStamp = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = prefix + '_' + dateStamp + '.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================================
+    // SINCRONIZACIÓN DIRECTA CON "COSTO PROYECTADO POR PROYECTO"
+    // =========================================================================
+    var syncTargetSheetsCache = null;
+    var syncSpreadsheetUrl = '';
+    var syncLastPreviewOk = false;
+    var syncIsBusy = false;
+
+    function openSyncCostoModal() {
+      var selectedProj = document.getElementById('filterProyecto') && currentAppView === 'dashboard'
+        ? ''
+        : document.getElementById('flujoProyectoSelect').value;
+      if (!selectedProj) {
+        selectedProj = document.getElementById('flujoProyectoSelect').value;
+      }
+      if (!selectedProj) {
+        alert('Selecciona primero un proyecto en Informe Flujo Mensual.');
+        return;
+      }
+
+      var projSelEl = document.getElementById('flujoProyectoSelect');
+      var projLabel = projSelEl.selectedOptions[0] ? projSelEl.selectedOptions[0].textContent : selectedProj;
+      document.getElementById('syncProjectLabel').textContent = projLabel;
+
+      var successBanner = document.getElementById('syncSuccessBanner');
+      successBanner.classList.add('hidden');
+      successBanner.classList.remove('flex');
+
+      // Poblar meses válidos del proyecto seleccionado
+      var mesSrc = document.getElementById('flujoMesSelect');
+      var syncMesSel = document.getElementById('syncMonthSelect');
+      var validMonthOpts = [];
+      for (var i = 0; i < mesSrc.options.length; i++) {
+        var val = mesSrc.options[i].value;
+        if (val && val !== 'ALL' && val !== '9999-99') {
+          validMonthOpts.push({ value: val, label: mesSrc.options[i].textContent });
+        }
+      }
+
+      if (validMonthOpts.length === 0) {
+        syncMesSel.innerHTML = '<option value="">Sin meses con fecha válida</option>';
+      } else {
+        syncMesSel.innerHTML = validMonthOpts.map(function (m) {
+          return '<option value="' + escapeHtml(m.value) + '">' + escapeHtml(m.label) + '</option>';
+        }).join('');
+        var activeMes = getActiveMesKeyForFlujo();
+        if (activeMes && activeMes !== '9999-99') {
+          syncMesSel.value = activeMes;
+        } else {
+          syncMesSel.value = validMonthOpts[validMonthOpts.length - 1].value;
+        }
+      }
+
+      var modal = document.getElementById('syncCostoModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (!syncTargetSheetsCache) {
+        loadCostoProyectadoSheets(false);
+      } else {
+        autoSelectBestTargetSheet(selectedProj);
+        runSyncPreview();
+      }
+    }
+
+    function closeSyncCostoModal() {
+      var modal = document.getElementById('syncCostoModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function autoSelectBestTargetSheet(projectId) {
+      var sel = document.getElementById('syncTargetSheetSelect');
+      if (!sel || !sel.options.length) return;
+      var normId = normalizeText(projectId);
+      var projLabel = normalizeText(document.getElementById('syncProjectLabel').textContent);
+
+      var bestIdx = 0;
+      for (var i = 0; i < sel.options.length; i++) {
+        var optNorm = normalizeText(sel.options[i].value);
+        if (optNorm === normId || optNorm.indexOf(normId + ' ') === 0 || optNorm.indexOf(normId + '-') === 0) {
+          bestIdx = i;
+          break;
+        }
+        if (projLabel && optNorm && projLabel.indexOf(optNorm) !== -1) {
+          bestIdx = i;
+        }
+      }
+      sel.selectedIndex = bestIdx;
+    }
+
+    function setSyncPreviewMessage(htmlContent, allowConfirm) {
+      syncLastPreviewOk = Boolean(allowConfirm);
+      document.getElementById('btnConfirmSyncCosto').disabled = !syncLastPreviewOk || syncIsBusy;
+      document.getElementById('syncPreviewArea').innerHTML = htmlContent;
+    }
+
+    function loadCostoProyectadoSheets(forceReload) {
+      var sel = document.getElementById('syncTargetSheetSelect');
+      sel.innerHTML = '<option value="">Conectando con Google Drive...</option>';
+      setSyncPreviewMessage(
+        '<div class="py-6 text-center text-xs text-[#4B5563] dark:text-[#D1D5DB]">Leyendo pestañas de <strong>COSTO PROYECTADO POR PROYECTO</strong>...</div>',
+        false
+      );
+
+      function handleSheetsResponse(res) {
+        if (!res || !res.ok) {
+          sel.innerHTML = '<option value="">Error al listar pestañas</option>';
+          setSyncPreviewMessage(
+            '<div class="p-4 rounded-[4px] bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500 font-medium">' +
+              escapeHtml((res && res.error) || 'No se pudo conectar con el archivo destino.') +
+            '</div>',
+            false
+          );
+          return;
+        }
+
+        syncTargetSheetsCache = res.sheets || [];
+        syncSpreadsheetUrl = res.spreadsheetUrl || '';
+        var openLink = document.getElementById('syncOpenSheetLink');
+        if (syncSpreadsheetUrl) {
+          openLink.href = syncSpreadsheetUrl;
+          openLink.classList.remove('hidden');
+          openLink.classList.add('inline-flex');
+        }
+
+        if (syncTargetSheetsCache.length === 0) {
+          sel.innerHTML = '<option value="">Sin pestañas disponibles</option>';
+          setSyncPreviewMessage('<div class="py-4 text-xs text-center">El archivo destino no contiene pestañas.</div>', false);
+          return;
+        }
+
+        sel.innerHTML = syncTargetSheetsCache.map(function (sh) {
+          return '<option value="' + escapeHtml(sh.name) + '">' + escapeHtml(sh.name) + '</option>';
+        }).join('');
+
+        autoSelectBestTargetSheet(document.getElementById('flujoProyectoSelect').value);
+        runSyncPreview();
+      }
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function (jsonStr) {
+            try {
+              handleSheetsResponse(JSON.parse(jsonStr || '{}'));
+            } catch (e) {
+              handleSheetsResponse({ ok: false, error: e.message });
+            }
+          })
+          .withFailureHandler(function (err) {
+            handleSheetsResponse({ ok: false, error: err && err.message ? err.message : String(err) });
+          })
+          .getCostoProyectadoSheets();
+      } else {
+        setTimeout(function () {
+          handleSheetsResponse({
+            ok: true,
+            spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/11lu_6zjxM4foElvL8rEzNet22r1CJNWSC_ORLjyc3O0/edit',
+            sheets: [
+              { name: '85 MADERAM', gid: 1520092053 },
+              { name: '84 ARAUCO', gid: 214473675 },
+              { name: '83 CALANDA', gid: 211455250 },
+              { name: '82 LA BALLICA', gid: 1803522175 },
+              { name: '81-2 DUCTOS', gid: 1518522756 },
+              { name: '81-1 SILOS', gid: 0 }
+            ]
+          });
+        }, 200);
+      }
+    }
+
+    function runSyncPreview() {
+      callSyncEndpoint(true);
+    }
+
+    function executeSyncToCostoProyectado() {
+      if (!syncLastPreviewOk || syncIsBusy) return;
+      callSyncEndpoint(false);
+    }
+
+    function callSyncEndpoint(dryRun) {
+      var projectId = document.getElementById('flujoProyectoSelect').value;
+      var targetSheetName = document.getElementById('syncTargetSheetSelect').value;
+      var mode = document.getElementById('syncModeSelect').value;
+      var selectedMonthKey = document.getElementById('syncMonthSelect').value;
+      var updateHhReal = document.getElementById('syncUpdateHhReal').checked;
+
+      if (!projectId || !targetSheetName || !selectedMonthKey) {
+        setSyncPreviewMessage(
+          '<div class="p-3 rounded-[4px] bg-[#E88700]/10 border border-[#E88700]/30 text-xs text-[#E88700]">' +
+            'Selecciona una pestaña destino y un mes válido para generar la vista previa.' +
+          '</div>',
+          false
+        );
+        return;
+      }
+
+      syncIsBusy = true;
+      document.getElementById('btnConfirmSyncCosto').disabled = true;
+
+      if (dryRun) {
+        var successBanner = document.getElementById('syncSuccessBanner');
+        successBanner.classList.add('hidden');
+        successBanner.classList.remove('flex');
+        setSyncPreviewMessage(
+          '<div class="py-6 text-center text-xs text-[#4B5563] dark:text-[#D1D5DB]">Calculando vista previa contra <strong>' + escapeHtml(targetSheetName) + '</strong>...</div>',
+          false
+        );
+      } else {
+        document.getElementById('btnConfirmSyncCosto').textContent = 'Actualizando Sheet...';
+      }
+
+      var payload = JSON.stringify({
+        projectId: projectId,
+        targetSheetName: targetSheetName,
+        mode: mode,
+        selectedMonthKey: selectedMonthKey,
+        updateHhReal: updateHhReal,
+        dryRun: dryRun
+      });
+
+      function handleSyncResult(res) {
+        syncIsBusy = false;
+        document.getElementById('btnConfirmSyncCosto').textContent = 'Confirmar y Actualizar Sheet';
+
+        if (!res || !res.ok) {
+          setSyncPreviewMessage(
+            '<div class="p-4 rounded-[4px] bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500 font-medium">' +
+              escapeHtml((res && res.error) || 'No se pudo completar la operación.') +
+            '</div>',
+            false
+          );
+          return;
+        }
+
+        renderSyncPreviewResult(res);
+
+        if (!res.dryRun) {
+          var banner = document.getElementById('syncSuccessBanner');
+          var textEl = document.getElementById('syncSuccessText');
+          var linkEl = document.getElementById('syncSuccessTabLink');
+          textEl.textContent = 'Pestaña "' + res.targetSheetName + '" actualizada (' + res.writtenCount + ' escritas, ' + res.clearedCount + ' limpiadas).';
+          if (res.spreadsheetUrl) {
+            linkEl.href = res.spreadsheetUrl + '#gid=' + res.targetSheetGid;
+            linkEl.classList.remove('hidden');
+          } else {
+            linkEl.classList.add('hidden');
+          }
+          banner.classList.remove('hidden');
+          banner.classList.add('flex');
+          showCopyToast('Hoja "' + res.targetSheetName + '" actualizada correctamente');
+        }
+      }
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function (jsonStr) {
+            try {
+              handleSyncResult(JSON.parse(jsonStr || '{}'));
+            } catch (e) {
+              handleSyncResult({ ok: false, error: e.message });
+            }
+          })
+          .withFailureHandler(function (err) {
+            handleSyncResult({ ok: false, error: err && err.message ? err.message : String(err) });
+          })
+          .syncFlujoToCostoProyectado(payload);
+      } else {
+        setTimeout(function () {
+          handleSyncResult({
+            ok: true,
+            dryRun: dryRun,
+            spreadsheetUrl: syncSpreadsheetUrl,
+            targetSheetName: targetSheetName,
+            targetSheetGid: 214473675,
+            monthsSynced: [selectedMonthKey],
+            writtenCount: 2,
+            clearedCount: 0,
+            skippedFormulaCount: 0,
+            hhRealPreview: updateHhReal ? { status: 'write', a1: 'G4', prevValue: '—', newValue: '38,37' } : null,
+            unmatchedItems: [],
+            changesPreview: [
+              { month: selectedMonthKey, code: '11', component: 'PAREDES', metric: 'Mat. e ins.', cell: 'J12', prevValue: '—', newValue: '5,40', action: 'write' },
+              { month: selectedMonthKey, code: '11', component: 'PAREDES', metric: 'MOD', cell: 'L12', prevValue: '—', newValue: '11,20', action: 'write' }
+            ]
+          });
+        }, 200);
+      }
+    }
+
+    function renderSyncPreviewResult(res) {
+      var html = '';
+
+      // Resumen de métricas
+      html += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">' +
+        '<div class="p-3 rounded-[4px] bg-[#F4F5F7] dark:bg-[#0D0D0D] border border-[#E2E5E9] dark:border-[#2E3338]">' +
+          '<p class="text-[10px] font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#D1D5DB]">Meses</p>' +
+          '<p class="font-mono text-xs font-bold mt-1 truncate">' + escapeHtml((res.monthsSynced || []).join(', ') || '—') + '</p>' +
+        '</div>' +
+        '<div class="p-3 rounded-[4px] bg-[#F4F5F7] dark:bg-[#0D0D0D] border border-[#E2E5E9] dark:border-[#2E3338]">' +
+          '<p class="text-[10px] font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#D1D5DB]">Escribir (Negrita)</p>' +
+          '<p class="font-mono text-sm font-bold text-[#2E7D5B] mt-0.5">' + res.writtenCount + ' celdas</p>' +
+        '</div>' +
+        '<div class="p-3 rounded-[4px] bg-[#F4F5F7] dark:bg-[#0D0D0D] border border-[#E2E5E9] dark:border-[#2E3338]">' +
+          '<p class="text-[10px] font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#D1D5DB]">Limpiar (Valor 0)</p>' +
+          '<p class="font-mono text-sm font-bold text-[#E88700] mt-0.5">' + res.clearedCount + ' celdas</p>' +
+        '</div>' +
+        '<div class="p-3 rounded-[4px] bg-[#F4F5F7] dark:bg-[#0D0D0D] border border-[#E2E5E9] dark:border-[#2E3338]">' +
+          '<p class="text-[10px] font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#D1D5DB]">Fórmulas Protegidas</p>' +
+          '<p class="font-mono text-sm font-bold text-[#3B6E8C] mt-0.5">' + res.skippedFormulaCount + ' omitidas</p>' +
+        '</div>' +
+      '</div>';
+
+      // Info HH MOD del Proyecto -> Real
+      if (res.hhRealPreview) {
+        var hp = res.hhRealPreview;
+        if (hp.status === 'write' || hp.status === 'clear') {
+          html += '<div class="px-3.5 py-2 rounded-[4px] bg-[#3B6E8C]/10 border border-[#3B6E8C]/30 text-xs flex flex-wrap items-center justify-between gap-2">' +
+            '<span><strong>HH MOD del Proyecto → Real</strong> (celda <code class="font-mono font-bold">' + escapeHtml(hp.a1) + '</code>):</span>' +
+            '<span class="font-mono"><span class="opacity-70">' + escapeHtml(hp.prevValue) + '</span> → <strong class="text-[#2E7D5B]">' + escapeHtml(hp.newValue) + '</strong></span>' +
+          '</div>';
+        } else if (hp.message) {
+          html += '<div class="px-3.5 py-2 rounded-[4px] bg-[#E88700]/10 border border-[#E88700]/30 text-xs text-[#E88700]">' +
+            escapeHtml(hp.message) +
+          '</div>';
+        }
+      }
+
+      // Alerta de ítems sin correspondencia
+      if (res.unmatchedItems && res.unmatchedItems.length > 0) {
+        html += '<div class="p-3 rounded-[4px] bg-[#E88700]/10 border border-[#E88700]/35 text-xs space-y-1">' +
+          '<p class="font-bold text-[#E88700]">Atención: ' + res.unmatchedItems.length + ' componente(s) con gasto no tienen fila en "' + escapeHtml(res.targetSheetName) + '":</p>' +
+          '<ul class="list-disc pl-5 space-y-0.5 font-mono text-[11px]">' +
+            res.unmatchedItems.map(function (u) {
+              return '<li>[' + escapeHtml(u.monthLabel) + '] ' + escapeHtml(u.code) + ' ' + escapeHtml(u.component) + ' (Mat+Ins: ' + escapeHtml(u.matInsMM) + ' | MOD: ' + escapeHtml(u.modMM) + ')</li>';
+            }).join('') +
+          '</ul>' +
+        '</div>';
+      }
+
+      // Tabla detalle de cambios
+      var changes = res.changesPreview || [];
+      if (changes.length === 0) {
+        html += '<div class="py-5 text-center text-xs text-[#4B5563] dark:text-[#D1D5DB] border border-[#E2E5E9] dark:border-[#2E3338] rounded-[4px]">' +
+          'No hay valores distintos de cero ni celdas por limpiar para la selección actual.' +
+        '</div>';
+      } else {
+        html += '<div class="max-h-60 overflow-y-auto rounded-[4px] border border-[#E2E5E9] dark:border-[#2E3338]">' +
+          '<table class="w-full text-left border-collapse text-xs">' +
+            '<thead class="sticky top-0 bg-[#F4F5F7] dark:bg-[#0D0D0D] text-[10px] font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#D1D5DB] border-b border-[#E2E5E9] dark:border-[#2E3338]">' +
+              '<tr>' +
+                '<th class="py-2 px-3">Mes</th>' +
+                '<th class="py-2 px-3">WBS</th>' +
+                '<th class="py-2 px-3">Componente</th>' +
+                '<th class="py-2 px-3">Columna</th>' +
+                '<th class="py-2 px-3">Celda</th>' +
+                '<th class="py-2 px-3 text-right">Anterior</th>' +
+                '<th class="py-2 px-3 text-right">Nuevo</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody class="divide-y divide-[#E2E5E9] dark:divide-[#2E3338]">' +
+              changes.map(function (ch) {
+                var newCls = ch.action === 'write' ? 'font-bold text-[#2E7D5B]' : 'text-[#E88700] italic';
+                return '<tr class="hover:bg-[#FFF6E8]/40 dark:hover:bg-[#E88700]/10">' +
+                  '<td class="py-1.5 px-3 font-mono whitespace-nowrap">' + escapeHtml(ch.month) + '</td>' +
+                  '<td class="py-1.5 px-3 font-mono font-bold whitespace-nowrap">' + escapeHtml(ch.code) + '</td>' +
+                  '<td class="py-1.5 px-3 truncate max-w-[200px]">' + escapeHtml(ch.component) + '</td>' +
+                  '<td class="py-1.5 px-3 whitespace-nowrap">' + escapeHtml(ch.metric) + '</td>' +
+                  '<td class="py-1.5 px-3 font-mono whitespace-nowrap">' + escapeHtml(ch.cell) + '</td>' +
+                  '<td class="py-1.5 px-3 text-right font-mono opacity-75 whitespace-nowrap">' + escapeHtml(ch.prevValue) + '</td>' +
+                  '<td class="py-1.5 px-3 text-right font-mono whitespace-nowrap ' + newCls + '">' + escapeHtml(ch.newValue) + '</td>' +
+                '</tr>';
+              }).join('') +
+            '</tbody>' +
+          '</table>' +
+        '</div>';
+      }
+
+      setSyncPreviewMessage(html, true);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS E INICIO
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', function () {
+      initLogos();
+      setTheme('dark');
+
+      document.getElementById('filterNombreProyecto').addEventListener('change', applyFilters);
+      document.getElementById('filterProyecto').addEventListener('change', applyFilters);
+      document.getElementById('filterComponente').addEventListener('change', applyFilters);
+      document.getElementById('filterSearch').addEventListener('input', applyFilters);
+      document.getElementById('filterUnitComponente').addEventListener('change', updateUnitAnalysis);
+
+      document.getElementById('flujoProyectoSelect').addEventListener('change', function () {
+        populateFlujoMonthsForProject();
+        renderFlujoView();
+      });
+      document.getElementById('flujoMesSelect').addEventListener('change', renderFlujoView);
+      document.getElementById('flujoScaleSelect').addEventListener('change', renderFlujoView);
+      document.getElementById('flujoZeroSelect').addEventListener('change', renderFlujoView);
+
+      document.getElementById('syncTargetSheetSelect').addEventListener('change', runSyncPreview);
+      document.getElementById('syncModeSelect').addEventListener('change', runSyncPreview);
+      document.getElementById('syncMonthSelect').addEventListener('change', runSyncPreview);
+      document.getElementById('syncUpdateHhReal').addEventListener('change', runSyncPreview);
+
+      document.getElementById('pageSizeSelect').addEventListener('change', function (e) {
+        pageSize = Number(e.target.value) || 15;
+        currentPage = 1;
+        renderTable();
+      });
+
+      window.addEventListener('resize', window.resizeAllCharts);
+
+      if (typeof ResizeObserver !== 'undefined') {
+        var ro = new ResizeObserver(function () { window.resizeAllCharts(); });
+        ['chartTopComponents', 'chartDonutShare', 'chartTopProjects', 'chartUnitCosts'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) ro.observe(el);
+        });
+      }
+
+      fetchData();
+    });
+  </script>
+</body>
+</html>
